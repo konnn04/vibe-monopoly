@@ -1,0 +1,54 @@
+import { detectLocale } from '../i18n';
+import { LocaleCode } from '../packages/game-core/types';
+import { createStore } from './store';
+
+export type Speed = 'slow' | 'normal' | 'fast';
+export const SPEED_RATE: Record<Speed, number> = { slow: 0.7, normal: 1, fast: 1.8 };
+
+export interface Settings {
+  language: LocaleCode;
+  /** 0 to 1 */
+  music: number;
+  sfx: number;
+  speed: Speed;
+  followCam: boolean;
+  autoEnd: boolean;
+  lowGraphics: boolean;
+  reduceMotion: boolean;
+}
+
+const KEY = 'typhu:settings:v2';
+
+/** Whether this player has chosen any settings here before. */
+export function settingsSaved(): boolean {
+  try { return localStorage.getItem(KEY) !== null; } catch { return false; }
+}
+
+function load(): Settings {
+  const defaults: Settings = {
+    language: 'vi',
+    music: 0.35,
+    sfx: 0.8,
+    speed: 'normal',
+    followCam: true,
+    autoEnd: true,
+    lowGraphics: false,
+    reduceMotion: false,
+  };
+  if (typeof window === 'undefined') return defaults;
+  defaults.language = detectLocale();
+  defaults.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return defaults;
+  }
+}
+
+export const settings = createStore<Settings>(load(), (value) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(value));
+  } catch {
+    // Private mode: settings last for this visit only.
+  }
+});

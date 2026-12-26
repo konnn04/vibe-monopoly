@@ -1,0 +1,51 @@
+# Development
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Use pnpm, because `pnpm-lock.yaml` is the only lock file in the repository.
+
+## Checks
+
+| Command | Covers |
+| --- | --- |
+| `pnpm typecheck` | Types |
+| `pnpm test` | Everything below |
+| `pnpm test:core` | Rules, and simulated matches between bots |
+| `pnpm exec tsx src/game/game.test.ts` | On-screen events, translations |
+| `pnpm exec tsx src/game/reconnect.test.ts` | Dropping out and returning, against a real server |
+| `pnpm exec tsx src/server/discord.test.ts` | Discord sign-in and shared rooms, against a stand-in for Discord |
+
+To run the last two against the packed production server, build it and point `SERVER_FILE` at it:
+
+```sh
+pnpm build:server
+SERVER_FILE=build/server.mjs pnpm exec tsx src/game/reconnect.test.ts
+```
+
+## Add a language
+
+1. Add its code to `LocaleCode` in `src/packages/game-core/types.ts` and to `LocaleCodeSchema` in `src/packages/contracts/index.ts`.
+2. Copy `src/i18n/locales/en.ts` and translate it.
+3. Register it in `src/i18n/index.ts`.
+4. Add names for spaces, cards and maps in `src/i18n/content.ts`.
+
+The tests fail if a text or a placeholder is missing.
+
+## Add a map
+
+Add a location pack to `src/packages/game-content/index.ts` and to `LOCATION_PACK_REGISTRY` in the same file. Copy an existing pack with the board size you want. `pnpm test:core` checks the built-in packs; add yours to its list.
+
+## Change a rule
+
+Rules live in `src/packages/game-core/engine.ts`, and rent and building in `economy.ts`. Default amounts are in `DEFAULT_RULES_OPTIONS`. Keep this folder free of browser and network code, and add a test.
+
+## Replace sounds and pictures
+
+See [Sounds and pictures](../public/assets/README.md). To add a new slot, list it in `src/game/assetSlots.ts` and run `pnpm assets`.
+
+## Try the Discord flow
+
+Discord mode starts only when the address has Discord's `frame_id` parameter, so an ordinary browser tab always shows the normal website. See [the Discord guide](DISCORD.md) to test in the real client.

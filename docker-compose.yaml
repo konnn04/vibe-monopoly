@@ -1,0 +1,23 @@
+# Production stack, ready for Coolify. See docs/DEPLOYMENT.md.
+# No host port is published here: Coolify's proxy reaches the container directly.
+# For your own machine, docker-compose.override.yaml adds the port automatically.
+services:
+  game:
+    build:
+      context: .
+    restart: unless-stopped
+    init: true
+    # Rooms live in memory, so run exactly one container.
+    expose:
+      - "3000"
+    environment:
+      # Tells Coolify to create a domain and route it to port 3000 of this service.
+      - SERVICE_URL_GAME_3000
+      # Optional. Leave both empty to run as a plain website.
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+      # Optional. Checks with Discord that a player really is in the activity.
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
+      # Milliseconds before a bot plays for someone who lost connection.
+      - RECONNECT_GRACE_MS=${RECONNECT_GRACE_MS:-60000}
+    # The health check is defined in the Dockerfile.

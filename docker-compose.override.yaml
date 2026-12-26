@@ -1,0 +1,5 @@
+# Local use only. `docker compose up` reads this file by itself; Coolify does not.
+services:
+  game:
+    ports:
+      - "${PORT:-3000}:3000"
