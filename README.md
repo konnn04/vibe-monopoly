@@ -83,4 +83,6 @@ React 19, Three.js, Socket.IO, Express, Zod, Vite and TypeScript.
 
 ## License
 
-No license has been chosen yet, so all rights are reserved by the author. This is an independent project, not affiliated with or endorsed by Hasbro, the owner of the MONOPOLY trademark, or by Discord.
+Released under the [MIT License](LICENSE).
+
+This is an independent project, not affiliated with or endorsed by Hasbro, the owner of the MONOPOLY trademark, or by Discord.
