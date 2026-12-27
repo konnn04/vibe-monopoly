@@ -1,15 +1,20 @@
 {
-  "next": [
-    {
-      "vi": "Tiếng sét mới, thu từ sét thật, và không còn lặp dồn dập trong cơn giông",
-      "en": "New thunder from a real lightning strike, no longer repeating in quick succession",
-      "zh": "全新雷声，取自真实闪电，不再连续急促重复",
-      "ja": "本物の落雷を録音した新しい雷の音に変更し、立て続けに鳴らないように",
-      "ko": "실제 번개를 녹음한 새 천둥소리, 더 이상 연달아 반복되지 않음",
-      "es": "Nuevo trueno grabado de un rayo real, que ya no se repite tan seguido"
-    }
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.7.0",
+      "date": "2026-12-27",
+      "notes": [
+        {
+          "vi": "Tiếng sét mới, thu từ sét thật, và không còn lặp dồn dập trong cơn giông",
+          "en": "New thunder from a real lightning strike, no longer repeating in quick succession",
+          "zh": "全新雷声，取自真实闪电，不再连续急促重复",
+          "ja": "本物の落雷を録音した新しい雷の音に変更し、立て続けに鳴らないように",
+          "ko": "실제 번개를 녹음한 새 천둥소리, 더 이상 연달아 반복되지 않음",
+          "es": "Nuevo trueno grabado de un rayo real, que ya no se repite tan seguido"
+        }
+      ]
+    },
     {
       "version": "1.6.0",
       "date": "2026-12-27",
