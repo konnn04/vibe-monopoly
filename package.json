@@ -1,6 +1,6 @@
 {
   "name": "vibe-monopoly",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "license": "MIT",
   "description": "3D property-trading board game for the web and Discord Activities: bots, online rooms, reconnect, six languages.",
