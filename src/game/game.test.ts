@@ -10,6 +10,7 @@ import { wardrobeSource } from '../../scripts/wardrobe';
 import art from '../character/wardrobe.json';
 import { fullSets, setsToWin } from '../packages/game-core/economy';
 import { hintsFor } from '../ui/Coach';
+import { keyOf } from '../ui/keys';
 import { translator } from '../ui/shared';
 import { worthWaiting } from './boot';
 import { createOfflineSession } from './session';
@@ -132,6 +133,19 @@ await test('the loading screen waits only for a fast connection, and never past 
 
 await test('the wardrobe pictures match the clothes', () => {
   assert.equal(art.source, wardrobeSource(), 'Clothes changed: open the game on the development server and run "await __wardrobe()" in the browser console');
+});
+
+await test('shortcuts ignore typing and work on every keyboard layout', () => {
+  const press = (key: string, code: string, extra = {}) => ({ key, code, ctrlKey: false, metaKey: false, altKey: false, ...extra });
+  assert.equal(keyOf(press('A', 'KeyA')), 'a');
+  assert.equal(keyOf(press(' ', 'Space')), 'space');
+  assert.equal(keyOf(press('?', 'Slash')), '?');
+  assert.equal(keyOf(press('ArrowLeft', 'ArrowLeft')), 'arrowleft');
+  assert.equal(keyOf(press('ㅁ', 'KeyA')), 'a', 'Korean layout');
+  assert.equal(keyOf(press('Process', 'KeyT')), 't', 'input method');
+  assert.equal(keyOf(press('t', 'KeyT', { ctrlKey: true })), null);
+  assert.equal(keyOf(press('t', 'KeyT'), { tagName: 'INPUT', type: 'text' }), null);
+  assert.equal(keyOf(press('t', 'KeyT'), { tagName: 'INPUT', type: 'range' }), 't');
 });
 
 await test('every card is translated', () => {

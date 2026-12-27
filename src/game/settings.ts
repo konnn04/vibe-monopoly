@@ -57,6 +57,16 @@ function load(): Settings {
   }
 }
 
+let before: Pick<Settings, 'music' | 'sfx'> | null = null;
+/** Silences everything, and brings back the volumes from before. */
+export function toggleSound(): void {
+  const { music, sfx } = settings.get();
+  if (music || sfx) {
+    before = { music, sfx };
+    settings.set({ music: 0, sfx: 0 });
+  } else settings.set(before ?? { music: 0.35, sfx: 0.8 });
+}
+
 export const settings = createStore<Settings>(load(), (value) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(value));

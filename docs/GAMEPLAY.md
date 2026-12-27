@@ -83,6 +83,21 @@ After you complete a colour group, a card lists what it gives you. Short hints a
 
 Wind, rain and the odd storm pass around the board. Being sent to the island brings rain, and a bankruptcy brings a thunderstorm (heavy snow at Christmas). It never changes the rules, and can be turned off in the settings.
 
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| Space, Enter | Main button: roll, buy, build, end turn |
+| X | The other button: skip, pass, pay to leave the island |
+| 1, 2, 3 | Choose a bid |
+| Y, X | Accept or turn down a trade |
+| Left, Right | Change space when choosing a flight or festival |
+| A, T, L | Your properties, trade, match log. Press again to close |
+| S | Fast-forward the bots |
+| Q, E, +, -, C | Turn, zoom and recentre the board |
+| M, F | Sound, full screen |
+| Esc, ? | Menu, list of shortcuts |
+
 ## Phones
 
 The game works upright and sideways. On Android, turning the phone sideways fills the screen; if the browser refuses, the next tap does it. Turn this off in the settings. iPhones do not let web pages fill the screen, but the game does after you add it to the home screen.

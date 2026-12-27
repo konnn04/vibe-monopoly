@@ -34,7 +34,7 @@ export type PanelName =
   | { kind: 'player'; playerId: PlayerId }
   | { kind: 'trade'; playerId?: PlayerId }
   | { kind: 'log' }
-  | { kind: 'menu' };
+  | { kind: 'menu'; tab?: 'howTo' };
 
 export interface Match {
   session: GameSession;
@@ -98,9 +98,11 @@ export function Say({ text }: { text: Narration }) {
   );
 }
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'red' | 'gold' | 'jade' | 'plain' | 'ghost'; big?: boolean };
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'red' | 'gold' | 'jade' | 'plain' | 'ghost'; big?: boolean; /** Shortcut, shown on the button. Game.tsx presses the button when the key goes down. */ hotkey?: string };
 
-export function Button({ look = 'plain', big, className = '', onClick, children, ...rest }: ButtonProps) {
+export const Key = ({ name }: { name: string }) => <kbd aria-hidden="true">{name}</kbd>;
+
+export function Button({ look = 'plain', big, className = '', onClick, hotkey, children, ...rest }: ButtonProps) {
   return (
     <button
       type="button"
@@ -109,9 +111,12 @@ export function Button({ look = 'plain', big, className = '', onClick, children,
         void play('ui-click');
         onClick?.(e);
       }}
+      data-key={hotkey?.toLowerCase()}
+      aria-keyshortcuts={hotkey}
       {...rest}
     >
       {children}
+      {hotkey && <Key name={hotkey} />}
     </button>
   );
 }

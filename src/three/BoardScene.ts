@@ -1004,6 +1004,13 @@ export class BoardScene implements BoardApi {
     this.onUserCamera?.(false);
   }
 
+  /** Turns by an angle and zooms by a factor, for the keyboard. */
+  nudge(turn: number, zoom: number): void {
+    this.took();
+    this.goal.az += turn;
+    this.goal.zoom = THREE.MathUtils.clamp(this.goal.zoom * zoom, 0.8, 3.4);
+  }
+
   private took(): void {
     this.userUntil = performance.now() + 12000;
     this.onUserCamera?.(true);

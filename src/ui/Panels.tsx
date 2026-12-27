@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { playerColor } from '../game/colors';
+import { SHORTCUTS } from './keys';
 import { canFill } from '../game/fullscreen';
 import { settings, Speed } from '../game/settings';
 import { useStore } from '../game/store';
@@ -262,25 +263,31 @@ export function SettingsForm() {
 }
 
 const RULE_ART = ['corner_start', 'prop_bay', 'prop_market', 'prop_capital', 'tile_tax', 'corner_festival'];
-export function HowTo() {
+export function HowTo({ toKeys }: { toKeys?: boolean }) {
   const t = useT();
-  return (
+  const keys = useRef<HTMLElement>(null);
+  useEffect(() => { if (toKeys) keys.current?.scrollIntoView(); }, [toKeys]);
+  return (<>
     <ul className="howto">
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <li key={n}><TileImage visualKey={RULE_ART[n - 1]} /><div><h4>{t(`ht${n}t` as MessageKey)}</h4><p>{t(`ht${n}b` as MessageKey)}</p></div></li>
       ))}
     </ul>
-  );
+    <section className="keys" ref={keys}>
+      <h3>{t('keysTitle')}</h3>
+      <dl>{SHORTCUTS.map(([keys, what]) => <div key={what}><dt>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dt><dd>{t(what)}</dd></div>)}</dl>
+    </section>
+  </>);
 }
 
 export function MenuPanel({ onQuit, onRestart }: { onQuit: () => void; onRestart?: () => void }) {
-  const { open, view } = useMatch();
+  const { open, view, panel } = useMatch();
   const t = useT();
-  const [tab, setTab] = useState<'settings' | 'howTo'>('settings');
+  const [tab, setTab] = useState<'settings' | 'howTo'>((panel?.kind === 'menu' && panel.tab) || 'settings');
   return (
     <Sheet title={t(view.mode === 'offline' ? 'paused' : 'settings')} onClose={() => open(null)} wide>
       <Choice label={t('menu')} value={tab} onChange={setTab} options={[{ value: 'settings', label: t('settings') }, { value: 'howTo', label: t('howTo') }]} />
-      {tab === 'settings' ? <SettingsForm /> : <HowTo />}
+      {tab === 'settings' ? <SettingsForm /> : <HowTo toKeys={panel?.kind === 'menu' && panel.tab === 'howTo'} />}
       <div className="row wrap menu-actions">
         <Button look="ghost" onClick={onQuit}><Icon name="home" /> {t(view.mode === 'online' ? 'leaveRoom' : 'quit')}</Button>
         {onRestart && <Button onClick={onRestart}>{t('restart')}</Button>}

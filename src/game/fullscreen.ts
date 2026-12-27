@@ -4,6 +4,12 @@ import { settings } from './settings';
 /** Phones and tablets only. iPhones do not let web pages do this, and Discord has its own window. */
 export const canFill = (): boolean => typeof document !== 'undefined' && document.fullscreenEnabled === true && !inDiscord && matchMedia('(pointer: coarse)').matches;
 
+/** For the keyboard, on any screen that allows it. */
+export function toggleFullscreen(): void {
+  if (inDiscord || !document.fullscreenEnabled) return;
+  void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => undefined);
+}
+
 /**
  * Fills the screen when a phone is turned sideways and goes back when it is upright again.
  * Browsers that refuse without a touch get asked again on the next tap. Leaving by hand is

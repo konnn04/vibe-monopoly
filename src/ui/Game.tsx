@@ -4,7 +4,8 @@ import { holidayMusic, useHoliday } from '../game/events';
 import { playerColor } from '../game/colors';
 import { online } from '../game/online';
 import { currentActor, GameSession } from '../game/session';
-import { settings } from '../game/settings';
+import { toggleFullscreen } from '../game/fullscreen';
+import { settings, toggleSound } from '../game/settings';
 import { useStore } from '../game/store';
 import { calculateRent, getTileById, isOwnableTile } from '../packages/game-core/economy';
 import { PlayerId, TileId } from '../packages/game-core/types';
@@ -12,6 +13,7 @@ import { prepare } from '../character/Character';
 import { BoardScene, Insets } from '../three/BoardScene';
 import { BoardView } from './BoardView';
 import { Coach, Perks } from './Coach';
+import { keyOf } from './keys';
 import { LogPanel, MenuPanel, PlayerPanel, Results, TilePanel, TradePanel } from './Panels';
 import { StageLayer, TileChip, useUpgrade } from './Stage';
 import { Button, Icon, MatchContext, PanelName, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
@@ -150,7 +152,7 @@ function PickBar() {
       ) : <p>{fly ? t('flyBody', { amount: t.money(d.fee) }) : t('festBody')}</p>}
       {!fly && <div className="chips">{d.eligibleTileIds.map((id) => <TileChip key={id} tileId={id} on={id === picked} onClick={() => pick(id)} />)}</div>}
       <div className="row">
-        {fly && <Button disabled={view.busy} onClick={() => session.act({ type: 'END_TURN' })}>{t('stay')}</Button>}
+        {fly && <Button hotkey="X" disabled={view.busy} onClick={() => session.act({ type: 'END_TURN' })}>{t('stay')}</Button>}
         <Button look="jade" big data-primary disabled={!tile || view.busy} onClick={() => session.act({ type: fly ? 'SELECT_AIRPORT_DESTINATION' : 'SELECT_FESTIVAL_CITY', tileId: tile!.id })}>
           {tile ? t(fly ? 'flyGo' : 'festGo', { tile: t.text(tile.name) }) : t('confirm')}
         </Button>
@@ -178,7 +180,7 @@ function DebtBar() {
           ? <><Button onClick={() => setSure(false)}>{t('cancel')}</Button><Button look="red" onClick={() => session.act({ type: 'DECLARE_BANKRUPTCY' })}>{t('giveUp')}</Button></>
           : <>
             {!can && <Button look="ghost" onClick={() => setSure(true)}>{t('giveUp')}</Button>}
-            <Button look={can ? 'plain' : 'gold'} onClick={() => open({ kind: 'player', playerId: view.selfId })}>{t('manage')}</Button>
+            <Button hotkey="A" look={can ? 'plain' : 'gold'} onClick={() => open({ kind: 'player', playerId: view.selfId })}>{t('manage')}</Button>
             <Button look="jade" big={can} data-primary disabled={!can || view.busy} onClick={() => session.act({ type: 'PAY_DEBT' })}>{t('payNow', { amount: t.money(d.amountOwed) })}</Button>
           </>}
       </div>
@@ -201,15 +203,15 @@ function Dock({ onEnd }: { onEnd: () => void }) {
   const canEnd = mine && state.phase === 'END_TURN' && !(upgrade && !panel);
   return (
     <div className="dock">
-      <Button look="ghost" className="side" onClick={() => open({ kind: 'player', playerId: selfId })} disabled={!me || me.isBankrupt}><Icon name="home" /><span>{t('manage')}</span></Button>
+      <Button hotkey="A" look="ghost" className="side" onClick={() => open({ kind: 'player', playerId: selfId })} disabled={!me || me.isBankrupt}><Icon name="home" /><span>{t('manage')}</span></Button>
       {canRoll ? (
         <Button look="red" big className="roll" data-primary disabled={view.busy} onClick={() => session.act({ type: 'ROLL_DICE' })}><span className="pip" aria-hidden="true" />{t('roll')}</Button>
       ) : canEnd ? (
         <EndTurn onEnd={onEnd} />
       ) : !mine && !view.finished && view.mode === 'offline' ? (
-        <Button look="plain" className={`skip ${view.skipping ? 'on' : ''}`} onClick={() => session.skip()}><Icon name="fast" />{t('skipHint')}</Button>
+        <Button hotkey="S" look="plain" className={`skip ${view.skipping ? 'on' : ''}`} onClick={() => session.skip()}><Icon name="fast" />{t('skipHint')}</Button>
       ) : <span className="dock-gap" />}
-      <Button look="ghost" className="side" onClick={() => open({ kind: 'trade' })} disabled={!legal.includes('PROPOSE_TRADE')}><Icon name="swap" /><span>{t('trade')}</span></Button>
+      <Button hotkey="T" look="ghost" className="side" onClick={() => open({ kind: 'trade' })} disabled={!legal.includes('PROPOSE_TRADE')}><Icon name="swap" /><span>{t('trade')}</span></Button>
     </div>
   );
 }
@@ -311,6 +313,10 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     if (choices) board.current?.focus(null);
   }, [choices, picked, panel, ready]);
 
+  // What the keyboard handler sees, without listening anew on every change.
+  const live = useRef({ panel, choices, picked });
+  live.current = { panel, choices, picked };
+
   const click = useRef<(i: number) => void>(() => undefined);
   click.current = (index) => {
     const tile = location.tiles[index];
@@ -326,19 +332,47 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     else void session.act({ type: 'END_TURN' });
   }, [session]);
 
-  // Space and Enter press the main button, wherever it is.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (panel || e.repeat || (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'Escape')) return;
-      if (e.key === 'Escape') { open({ kind: 'menu' }); return; }
-      const el = document.activeElement;
-      if (el instanceof HTMLButtonElement && !el.disabled && el.offsetParent) return;
-      const main = document.querySelector<HTMLButtonElement>('[data-primary]:not(:disabled)');
-      if (main) { e.preventDefault(); main.click(); }
+      const k = keyOf(e, e.target as HTMLElement);
+      if (!k || e.defaultPrevented || document.querySelector('.select-list')) return;
+      const now = live.current;
+      const camera = { q: [-0.16, 1], e: [0.16, 1], '+': [0, 1.15], '-': [0, 1 / 1.15] }[k];
+      if (camera && !now.panel) { board.current?.nudge(camera[0], camera[1]); return; }
+      if (e.repeat) return;
+
+      if (k === 'm') { toggleSound(); return; }
+      if (k === 'f') { toggleFullscreen(); return; }
+      // The same key closes what it opened.
+      const opens: PanelName['kind'] | undefined = ({ a: 'player', t: 'trade', l: 'log', '?': 'menu' } as const)[k];
+      if (now.panel) { if (opens === now.panel.kind) open(null); return; }
+      if (view.finished) return;
+      if (k === 'escape') { open({ kind: 'menu' }); return; }
+      if (k === '?') { open({ kind: 'menu', tab: 'howTo' }); return; }
+      if (k === 'l') { open({ kind: 'log' }); return; }
+      if (k === 'c') { board.current?.recenter(); return; }
+      if ((k === 'arrowleft' || k === 'arrowright') && now.choices?.length) {
+        e.preventDefault();
+        const list = now.choices, at = list.findIndex((i) => location.tiles[i].id === now.picked);
+        const next = k === 'arrowright' ? at + 1 : (at < 0 ? 0 : at) - 1;
+        setPicked(location.tiles[list[(next + list.length) % list.length]].id);
+        return;
+      }
+      let button: HTMLButtonElement | null | undefined;
+      if (k === 'space' || k === 'enter') {
+        const el = document.activeElement;
+        // A button reached with Tab keeps its own Space and Enter. One that was only clicked does not.
+        if (el instanceof HTMLButtonElement && !el.disabled && el.offsetParent) {
+          if (el.matches(':focus-visible')) return;
+          el.blur();
+        }
+        button = document.querySelector<HTMLButtonElement>('[data-primary]:not(:disabled)');
+      } else button = [...document.querySelectorAll<HTMLButtonElement>('[data-key]:not(:disabled)')].find((b) => b.dataset.key === k && b.offsetParent);
+      if (button) { e.preventDefault(); button.click(); }
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [panel, open]);
+  }, [open, location, view.finished]);
 
   const sideOf = useCallback((index: number) => ((board.current?.screenOf(index)?.x ?? 0) > innerWidth / 2 ? 'right' as const : 'left' as const), []);
 

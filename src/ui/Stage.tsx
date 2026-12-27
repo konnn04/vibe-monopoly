@@ -83,7 +83,7 @@ function BuyStage({ tileId, playerId, price }: { tileId: TileId; playerId: Playe
         <>
           <p className={`tip ${money < price ? 'bad' : ''}`}>{money < price ? t('cannotAfford', { amount: t.money(price - money) }) : t('cashAfter', { amount: t.money(money - price) })}</p>
           <div className="row">
-            <Button onClick={() => session.act({ type: 'DECLINE_PROPERTY', tileId })} disabled={view.busy}>{t(auction ? 'skipToAuction' : 'skipBuy')}</Button>
+            <Button hotkey="X" onClick={() => session.act({ type: 'DECLINE_PROPERTY', tileId })} disabled={view.busy}>{t(auction ? 'skipToAuction' : 'skipBuy')}</Button>
             <Button look="jade" big autoFocus data-primary disabled={money < price || view.busy} onClick={() => session.act({ type: 'BUY_PROPERTY', tileId })}>{t('buy', { amount: t.money(price) })}</Button>
           </div>
         </>
@@ -144,9 +144,9 @@ function AuctionStage() {
       {mine && (
         <div className="stack">
           <div className="bids">{bids.map((n, i) => (
-            <Button key={n} look="gold" autoFocus={i === 0} data-primary={i === 0 || undefined} disabled={view.busy} onClick={() => session.act({ type: 'PLACE_BID', amount: n })}>{i === 0 ? t('bidAmount', { amount: t.money(n) }) : t.money(n)}</Button>
+            <Button key={n} hotkey={String(i + 1)} look="gold" autoFocus={i === 0} data-primary={i === 0 || undefined} disabled={view.busy} onClick={() => session.act({ type: 'PLACE_BID', amount: n })}>{i === 0 ? t('bidAmount', { amount: t.money(n) }) : t.money(n)}</Button>
           ))}</div>
-          <Button disabled={view.busy} onClick={() => session.act({ type: 'PASS_AUCTION' })}>{t('passBid')}</Button>
+          <Button hotkey="X" disabled={view.busy} onClick={() => session.act({ type: 'PASS_AUCTION' })}>{t('passBid')}</Button>
         </div>
       )}
     </div>
@@ -192,8 +192,8 @@ function TradeStage({ trade }: { trade: TradeProposal }) {
       </div>
       {mine && (
         <div className="row">
-          <Button disabled={view.busy} onClick={() => session.act({ type: 'RESPOND_TRADE', tradeId: trade.id, accept: false })}>{t('decline')}</Button>
-          <Button look="jade" big disabled={view.busy} onClick={() => session.act({ type: 'RESPOND_TRADE', tradeId: trade.id, accept: true })}>{t('accept')}</Button>
+          <Button hotkey="X" disabled={view.busy} onClick={() => session.act({ type: 'RESPOND_TRADE', tradeId: trade.id, accept: false })}>{t('decline')}</Button>
+          <Button hotkey="Y" look="jade" big disabled={view.busy} onClick={() => session.act({ type: 'RESPOND_TRADE', tradeId: trade.id, accept: true })}>{t('accept')}</Button>
         </div>
       )}
       {!mine && <Actor id={trade.toPlayerId} thinking />}
@@ -214,7 +214,7 @@ function JailChoice() {
       <div className="stack">
         <Button look="red" big autoFocus data-primary disabled={view.busy} onClick={() => session.act({ type: 'ATTEMPT_JAIL_DOUBLES' })}>{t('jailRoll')}</Button>
         {legal.includes('USE_JAIL_CARD') && <Button look="jade" disabled={view.busy} onClick={() => session.act({ type: 'USE_JAIL_CARD' })}>{t('jailCard')}</Button>}
-        <Button disabled={!legal.includes('PAY_JAIL_BAIL') || view.busy} onClick={() => session.act({ type: 'PAY_JAIL_BAIL' })}>{t('jailBail', { amount: t.money(view.state.config.rulesOptions.jailBail) })}</Button>
+        <Button hotkey="X" disabled={!legal.includes('PAY_JAIL_BAIL') || view.busy} onClick={() => session.act({ type: 'PAY_JAIL_BAIL' })}>{t('jailBail', { amount: t.money(view.state.config.rulesOptions.jailBail) })}</Button>
       </div>
     </div>
   );
@@ -237,7 +237,7 @@ function UpgradePrompt({ onSkip }: { onSkip: () => void }) {
       <Houses level={up.level + 1} color={playerColor(view.state, view.selfId)} />
       <p>{t('upgradeBody', { from: t.money(up.from), to: t.money(up.to) })}</p>
       <div className="row">
-        <Button disabled={view.busy} onClick={onSkip}>{t(view.state.extraTurnGranted ? 'rollAgain' : 'endTurn')}</Button>
+        <Button hotkey="X" disabled={view.busy} onClick={onSkip}>{t(view.state.extraTurnGranted ? 'rollAgain' : 'endTurn')}</Button>
         <Button look="jade" big autoFocus data-primary disabled={view.busy} onClick={() => session.act({ type: up.level === 4 ? 'BUILD_HOTEL' : 'BUILD_HOUSE', tileId: up.tile.id })}>
           {t(up.level === 4 ? 'upgradeHotel' : 'upgradeHouse', { amount: t.money(up.tile.buildingCost) })}
         </Button>
