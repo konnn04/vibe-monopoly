@@ -43,6 +43,10 @@ Add a location pack to `src/packages/game-content/index.ts` and to `LOCATION_PAC
 
 Dates, maps and names are in `src/packages/game-content/holidays.ts`; models and effects are in `src/three/holiday.ts`; music is chosen in `src/game/events.ts`. While running `pnpm dev`, add a date to the address to see another day, such as `http://localhost:3000/?date=2027-02-06` for Tet. This is ignored in production.
 
+## Change clothes, hair or poses
+
+The wardrobe shows ready-made pictures from `public/wardrobe`. After changing the files in `src/character/`, open the game with `pnpm dev`, run `await __wardrobe()` in the browser console and commit the new pictures with `src/character/wardrobe.json`. `pnpm test` fails while they are out of date.
+
 ## Change a rule
 
 Rules live in `src/packages/game-core/engine.ts`, and rent and building in `economy.ts`. Default amounts are in `DEFAULT_RULES_OPTIONS`. Keep this folder free of browser and network code, and add a test.

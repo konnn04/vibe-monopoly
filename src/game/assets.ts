@@ -36,3 +36,9 @@ export function loadImage(url: string | undefined): Promise<HTMLImageElement | n
   }
   return hit;
 }
+
+export const allImageUrls = (): string[] => [...new Set(Object.values(manifest.images))];
+export function allAudioUrls(): { effects: string[]; music: string[] } {
+  const all = Object.entries(manifest.audio) as [SoundName, string][];
+  return { effects: all.filter(([n]) => !n.startsWith('bgm-')).map(([, u]) => u), music: all.filter(([n]) => n.startsWith('bgm-')).map(([, u]) => u) };
+}

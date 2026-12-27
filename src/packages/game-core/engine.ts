@@ -3,9 +3,11 @@ import {
   calculateRent,
   canBuildOnProperty,
   canSellBuildingOnProperty,
+  fullSets,
   getTileById,
   isOwnableTile,
   ownsFullGroup,
+  setsToWin,
   transferMoney,
 } from './economy';
 import { shuffleDeterministic } from './rng';
@@ -122,18 +124,9 @@ function checkFestivalMonopolyLineWin(
   location: LocationPack,
   playerId: PlayerId
 ): boolean {
-  if (state.config.rulesetId !== 'festival' && state.config.rulesetId !== 'business_tour') {
-    return false;
-  }
   // In Festival / Business Tour mode, owning 3 complete color groups wins immediately
-  let completedGroups = 0;
-  for (const group of location.groups) {
-    const firstTile = getTileById(location, group.tileIds[0]);
-    if (firstTile?.type === 'PROPERTY' && ownsFullGroup(state, location, playerId, group.id, true)) {
-      completedGroups += 1;
-    }
-  }
-  return completedGroups >= 3;
+  const need = setsToWin(state);
+  return need > 0 && fullSets(state, location, playerId).length >= need;
 }
 
 /**

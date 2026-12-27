@@ -42,6 +42,16 @@ export function ownsFullGroup(
   });
 }
 
+/** Colour groups a player owns completely, with nothing mortgaged. */
+export function fullSets(state: GameState, location: LocationPack, playerId: PlayerId): string[] {
+  return location.groups
+    .filter((g) => getTileById(location, g.tileIds[0])?.type === 'PROPERTY' && ownsFullGroup(state, location, playerId, g.id, true))
+    .map((g) => g.id);
+}
+
+/** How many full colour groups win the match at once; 0 where the rules have no such win. */
+export const setsToWin = (state: GameState): number => (state.config.rulesetId === 'festival' || state.config.rulesetId === 'business_tour' ? 3 : 0);
+
 /**
  * Calculates authoritative rent for an owned tile.
  * Respects mortgage state, color group monopoly, house/hotel tiers, transport counts, utilities, and festival multiplier.

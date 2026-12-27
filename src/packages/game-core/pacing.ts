@@ -8,7 +8,7 @@ export const PACE = {
   think: 750,
   thinkAuction: 420,
   turn: 750,
-  diceTumble: 1150,
+  diceTumble: 1400,
   diceHold: 550,
   doubles: 650,
   arrive: 380,
@@ -25,7 +25,9 @@ export const PACE = {
   released: 1900,
   build: 2300,
   mortgage: 800,
-  festival: 2700,
+  festival: 2900,
+  /** Somebody completed a colour group. */
+  set: 3000,
   auctionStart: 1300,
   bid: 750,
   pass: 380,
@@ -36,6 +38,9 @@ export const PACE = {
   bankrupt: 3300,
   gameOver: 1500,
 } as const;
+
+/** Everybody is introduced before the first roll. */
+export const introTime = (players: number): number => 1900 + players * 400;
 
 export type Travel = 'walk' | 'run' | 'scooter' | 'car';
 /** Short trips are walked, longer ones run, and the longest are driven, so no roll takes too long to watch. */

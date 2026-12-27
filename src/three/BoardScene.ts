@@ -11,7 +11,8 @@ import { GameState, LocationPack, PlayerId, TileDefinition } from '../packages/g
 import { HolidayId, holidayOfPack } from '../packages/game-content/holidays';
 import { play } from '../game/audio';
 import { HolidayDecor } from './holiday';
-import { building, cottage, junk, karst, Kit, mesh, pagoda, paint, pine, slab, tree } from './kit';
+import { forgetSigns, Stall } from './festival';
+import { building, cottage, junk, karst, Kit, mesh, pagoda, paint, slab, tree } from './kit';
 import { BoardLayout, CORNER, createLayout, pawnSlots } from './layout';
 import { Vehicle, vehicle, VehicleName } from './vehicles';
 import { Weather, WeatherKind } from './weather';
@@ -89,7 +90,7 @@ interface Pawn {
 /** Figures are modelled 1.72 tall. */
 const FIGURE = 1.16;
 /** How much larger a figure stands when it has a tile to itself, or is on the move. */
-const SOLO = 1.6;
+const SOLO = 1.28;
 const UP = new THREE.Vector3(0, 1, 0);
 const FACE_UP: Record<number, [number, number, number]> = {
   1: [0, 0, 0], 2: [0, 0, Math.PI / 2], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0], 5: [0, 0, -Math.PI / 2], 6: [Math.PI, 0, 0],
@@ -111,6 +112,7 @@ export class BoardScene implements BoardApi {
   private readonly tiles: { mesh: THREE.Mesh; face: TileTexture; glow: THREE.Mesh; level: number; owner: number }[] = [];
   private readonly pawns = new Map<PlayerId, Pawn>();
   private readonly buildings: THREE.Group[] = [];
+  private readonly stalls = new Map<number, Stall>();
   private readonly buildingGeo = new Map<string, THREE.BufferGeometry>();
   private readonly dice: THREE.Mesh[] = [];
   private readonly boats: { mesh: THREE.Mesh; a: number; r: number; v: number }[] = [];
@@ -316,9 +318,9 @@ export class BoardScene implements BoardApi {
             float e=d+wob;
             col=mix(shallow,deep,smoothstep(0.,9.,e));
             float wave=smoothstep(.09,.0,abs(fract(e*.36-t*.09)-.5));
-            col=mix(col,vec3(1.),wave*.5*exp(-max(e,0.)*.42));
+            col=mix(col,vec3(1.),wave*.3*exp(-max(e,0.)*.6));
             float glint=smoothstep(.985,1.,sin(p.x*1.7+t*.3)*sin(p.y*4.3+p.x*.4));
-            col+=glint*.12;
+            col+=glint*.05;
           }
           gl_FragColor=vec4(col*dim,1.);
           #include <colorspace_fragment>
@@ -333,13 +335,15 @@ export class BoardScene implements BoardApi {
     // Limestone islands and boats, kept outside the board's outline.
     const rim = full * 0.7071;
     const k = new Kit();
-    const spots: [number, number, number][] = [[-0.95, -0.72, 1.7], [0.98, -0.66, 1.5], [-1.18, 0.3, 1.1], [1.2, 0.36, 1.25], [-0.7, -1.02, 1.2], [0.62, -1.08, 1.4], [1.45, -0.2, 1.6], [-1.5, -0.25, 1.5]];
-    spots.forEach(([x, z, s], i) => karst(k, [x * rim, -0.75, z * rim], s, i * 1.7, theme.rock, theme.leaf));
+    const spots: [number, number, number][] = [[-1.02, -0.8, 1.7], [-1.3, -0.52, 1.15], [1.08, -0.78, 1.6], [1.36, -0.46, 1.1]];
+    // Distant things fade towards the colour of the sea, so the board stands out.
+    const haze = (c: string) => `#${new THREE.Color(c).lerp(new THREE.Color(theme.sea), 0.34).getHexString()}`;
+    spots.forEach(([x, z, s], i) => karst(k, [x * rim, -0.75, z * rim], s, i * 1.7, haze(theme.rock), haze(theme.leaf)));
     this.scene.add(mesh(k, false));
-    const fleet: [string, number, number, number][] = [['#c8442f', 1.08, 0.2, 0.012], ['#e9a53a', 1.3, 2.6, -0.009], ['#f6ead0', 1.2, 4.4, 0.01]];
+    const fleet: [string, number, number, number][] = [['#c8442f', 1.24, 0.2, 0.01], ['#f6ead0', 1.34, 2.7, 0.009]];
     // Sailing waters: maps with a bay or an island get a whole fleet, as in Ha Long.
     if (this.location.tiles.some((x) => /bay|coast|island|beach/.test(x.visualKey))) {
-      fleet.push(['#d9653a', 1.42, 5.35, 0.008], ['#c8442f', 1.55, 3.9, 0.006], ['#f2c14e', 1.36, 1.1, 0.011], ['#f6ead0', 1.62, 0.55, -0.007], ['#b5443a', 1.5, 5.8, -0.006]);
+      fleet.push(['#d9653a', 1.46, 5.35, 0.008], ['#f2c14e', 1.4, 1.4, 0.009], ['#c8442f', 1.58, 4, 0.006]);
     }
     fleet.forEach(([sail, r, a, v]) => {
       const kit = new Kit();
@@ -367,12 +371,10 @@ export class BoardScene implements BoardApi {
     k.cyl(r + 0.12, r + 0.12, 0.05, '#e8d9b4', { at: [0, 0.09, 0] }, 56);
     // Far corner, seen at the top: the pagoda. The near corner stays low so it never hides the dice.
     pagoda(k, [-e, y, -e], turn, inner > 18 ? 1.15 : 0.95, theme.roof);
-    cottage(k, [e, y, -e], turn, 1.05, theme.roof);
-    cottage(k, [e - 1.7, y, -e - 0.3], turn + 0.5, 0.8, '#e0a03c');
-    cottage(k, [-e, y, e], turn, 1.05, '#4c8fb8', '#fff');
-    cottage(k, [-e - 0.2, y, e - 1.7], turn - 0.4, 0.8, theme.roof);
-    const spots: [number, number][] = [[-e + 2, -e - 0.4], [-e - 0.5, -e + 2.1], [e + 0.6, -e + 1.6], [e + 0.2, -e + 2.7], [-e + 1.7, e + 0.5], [-e + 2.8, e + 0.3]];
-    spots.forEach(([x, z], i) => (i % 2 ? pine : tree)(k, [x, y, z], 0.85 + (i % 3) * 0.12, i % 3 ? theme.leaf : theme.leaf2));
+    cottage(k, [e, y, -e], turn, 1.1, theme.roof);
+    cottage(k, [-e, y, e], turn, 1.1, theme.roof);
+    // Trees keep to the two side corners, one kind and one green.
+    ([[e + 0.5, -e + 1.4], [e - 1.4, -e - 0.5], [-e + 1.4, e + 0.5], [-e - 0.5, e - 1.4]] as const).forEach(([x, z]) => tree(k, [x, y, z], 0.85, theme.leaf));
     // Lotus pond in the near corner.
     k.cyl(1.35, 1.35, 0.06, '#d9cba4', { at: [e - 0.2, y, e - 0.2] }, 22);
     k.cyl(1.18, 1.18, 0.08, theme.night ? '#2d6f9c' : '#74cde0', { at: [e - 0.2, y + 0.01, e - 0.2] }, 22);
@@ -384,7 +386,7 @@ export class BoardScene implements BoardApi {
 
     if (theme.night) {
       const lamps = new Kit();
-      const n = 12;
+      const n = 8;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
         lamps.ball(0.2, i % 3 === 0 ? '#ff8a5c' : i % 3 === 1 ? '#ffd35c' : '#ff6f8f', { at: [Math.cos(a) * (r + 0.55), 1.1, Math.sin(a) * (r + 0.55)], scale: [1, 1.2, 1] });
@@ -491,6 +493,7 @@ export class BoardScene implements BoardApi {
         name: labels.name(tile), tag, ownerColor: owner >= 0 ? SEAT_COLORS[owner] : null,
         mortgaged: prop?.isMortgaged ? labels.mortgaged : null, festival: prop?.festivalMultiplier ?? 1,
       });
+      this.placeStall(i, prop?.festivalMultiplier ?? 1);
       const level = levelOf(prop);
       if (level !== slot.level || owner !== slot.owner) {
         const grew = level > slot.level;
@@ -499,6 +502,27 @@ export class BoardScene implements BoardApi {
         this.placeBuildings(i, level, owner, grew);
       }
     });
+  }
+
+  /** A festival grows a gate behind the space, as the viewer sees it, so it hides neither name nor houses. */
+  private placeStall(index: number, multiplier: number): void {
+    const old = this.stalls.get(index);
+    if ((old?.level ?? 1) === multiplier) return;
+    old?.dispose();
+    this.stalls.delete(index);
+    this.needsShadow = true;
+    if (multiplier <= 1) return;
+    const s = this.layout.spots[index];
+    const inward = new THREE.Vector3({ left: -1, right: 1, top: 0, bottom: 0 }[s.inner], 0, { left: 0, right: 0, top: -1, bottom: 1 }[s.inner]).applyAxisAngle(UP, s.rotation);
+    const viewer = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, -this.layout.rotation);
+    const reach = (s.inner === 'left' || s.inner === 'right' ? s.w : s.d) / 2;
+    const far = inward.dot(viewer) < 0.1;
+    const stall = new Stall(multiplier);
+    stall.group.position.set(s.x, 0.2, s.z).addScaledVector(inward, far ? reach + 0.3 : -reach + 0.35);
+    stall.group.rotation.y = -this.layout.rotation;
+    this.board.add(stall.group);
+    this.stalls.set(index, stall);
+    void this.tween(0.7, (k) => stall.group.scale.setScalar(Math.max(0.01, k)), outBack, stall);
   }
 
   private placeBuildings(index: number, level: number, owner: number, grew: boolean): void {
@@ -551,7 +575,7 @@ export class BoardScene implements BoardApi {
       slots.forEach((a, i) => slots.slice(i + 1).forEach((b) => (gap = Math.min(gap, Math.hypot(a[0] - b[0], a[1] - b[1])))));
       group.forEach((pawn, i) => {
         const to = this.spotPoint(index, slots[i][0], slots[i][1]);
-        const size = Math.min(SOLO, gap / 1.12);
+        const size = Math.min(SOLO, gap / 1.34);
         const from = pawn.group.position.clone();
         const s0 = pawn.group.scale.x;
         if (from.distanceTo(to) < 0.01 && s0 === size) return;
@@ -584,13 +608,23 @@ export class BoardScene implements BoardApi {
   }
 
   async rollDice(values: readonly [number, number]): Promise<void> {
-    if (this.activeId) this.emote(this.activeId, 'throwDice', PACE.diceTumble / 1000);
+    const thrower = this.activeId ? this.pawns.get(this.activeId) : undefined;
+    const pawn = thrower && !thrower.gone && !thrower.busy ? thrower : undefined;
+    if (pawn) this.emote(pawn.id, 'throwDice', PACE.diceTumble / 1000);
     const back = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, -this.layout.rotation);
     const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(UP, -this.layout.rotation);
+    // From the hands of whoever rolls, or from the near edge when nobody stands on the board.
+    const hand = pawn ? pawn.group.position.clone() : back.clone().multiplyScalar(5);
+    const way = hand.clone().setY(0).negate().normalize();
+    const across = new THREE.Vector3(way.z, 0, -way.x);
+    const high = pawn ? 0.3 + pawn.group.scale.x * 1.75 : 1.6;
+    if (pawn) pawn.heading = Math.atan2(way.x, way.z);
+    // They are shaken for a moment, then thrown.
+    const HELD = 0.2;
     await Promise.all(
       this.dice.map((d, i) => {
         const side = i ? 1 : -1;
-        const from = back.clone().multiplyScalar(5).addScaledVector(right, side * 2.4);
+        const from = hand.clone().addScaledVector(way, 0.7).addScaledVector(across, side * 0.32);
         const to = right.clone().multiplyScalar(side * 1.15).addScaledVector(back, (Math.random() - 0.5) * 0.8);
         const end = new THREE.Quaternion().setFromAxisAngle(UP, -this.layout.rotation + (Math.random() - 0.5) * 0.7)
           .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...FACE_UP[values[i]])));
@@ -598,18 +632,25 @@ export class BoardScene implements BoardApi {
         const spins = (9 + Math.random() * 3) * side;
         const q = new THREE.Quaternion();
         d.visible = true;
-        d.scale.setScalar(1);
-        return this.tween(PACE.diceTumble / 1000 - (i ? 0 : 0.08), (k) => {
+        return this.tween(PACE.diceTumble / 1000 - (i ? 0 : 0.08), (all) => {
+          const k = Math.max(0, (all - HELD) / (1 - HELD));
+          d.scale.setScalar(all < HELD ? 0.42 * smooth(Math.min(1, all / 0.08)) : 0.42 + 0.58 * Math.min(1, k * 2.6));
+          if (all < HELD) {
+            d.position.set(from.x, high + Math.sin(all * 95 + i * 2) * 0.13, from.z);
+            d.quaternion.setFromAxisAngle(axis, all * 30 * side);
+            return;
+          }
           const travel = 1 - (1 - k) ** 2.2;
           d.position.lerpVectors(from, to, travel);
           // Three bounces, each lower than the last.
           const b = k < 0.42 ? [k / 0.42, 3.2] : k < 0.74 ? [(k - 0.42) / 0.32, 1.3] : [(k - 0.74) / 0.26, 0.35];
-          d.position.y = 0.8 + 4 * b[1] * b[0] * (1 - b[0]) + (k < 0.42 ? (1 - b[0]) * 1.6 : 0);
+          d.position.y = 0.8 + 4 * b[1] * b[0] * (1 - b[0]) + (k < 0.42 ? (1 - b[0]) * (high - 0.8) : 0);
           q.setFromAxisAngle(axis, spins * (1 - travel) ** 1.4);
           d.quaternion.copy(end).premultiply(q);
         }, linear);
       })
     );
+    if (pawn && !pawn.busy) pawn.heading = null;
   }
 
   /** A short reaction on the board, such as a jump after buying. */
@@ -949,6 +990,14 @@ export class BoardScene implements BoardApi {
     Object.assign(this.goal, { zoom: n ? 1.75 : gentle ? 1.6 : 1.1, x: p.x * pull, z: p.z * pull + (n ? 2.4 : 0), az: 0 });
   }
 
+  /** Moves a space to the middle of the screen, clear of the band with the news above it. */
+  spotlight(index: number): void {
+    this.focus(index);
+    if (!this.follow || performance.now() < this.userUntil) return;
+    const p = this.spotPoint(index).applyAxisAngle(UP, this.layout.rotation);
+    Object.assign(this.goal, { zoom: this.narrow ? 1.7 : 1.45, x: p.x * 0.75, z: p.z * 0.85 - (this.narrow ? 0 : 1.2), az: 0 });
+  }
+
   recenter(): void {
     this.userUntil = 0;
     Object.assign(this.goal, { zoom: 1, x: 0, z: 0, az: 0 });
@@ -1073,6 +1122,7 @@ export class BoardScene implements BoardApi {
   private frame = (now: number): void => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
+    if (this.still) { this.last = now; return; }
     const g = this.goal, c = this.cam;
     const cameraMoving = Math.abs(g.zoom - c.zoom) > 0.002 || Math.abs(g.x - c.x) > 0.01 || Math.abs(g.z - c.z) > 0.01 || Math.abs(g.az - c.az) > 0.002;
     const active = this.tweens.size > 0 || this.bits.length > 0 || this.emoting > this.time || cameraMoving || this.pointers.size > 0;
@@ -1153,6 +1203,7 @@ export class BoardScene implements BoardApi {
       this.weather.update(dt, this.time, this.calm, this.low);
       this.shade();
     }
+    if (!this.calm) this.stalls.forEach((s) => s.update(this.time));
     this.decor?.update(dt, this.time, this.calm, this.low);
     if (this.decor?.snow) this.pawns.forEach((p) => { if (p.busy && p.group.position.y < 0.6) this.decor!.snow!.plough(p.group.position.x, p.group.position.z, 0.5); });
     if (this.bits.length || this.confetti.count) this.stepBits(dt);
@@ -1211,6 +1262,9 @@ export class BoardScene implements BoardApi {
     this.resize();
   }
 
+  /** Stops drawing while something covers the board, so all the speed goes there. */
+  still = false;
+
   /** For the performance check in development. */
   info(): { calls: number; triangles: number; dpr: number; shadows: boolean } {
     const r = this.renderer.info.render;
@@ -1230,6 +1284,8 @@ export class BoardScene implements BoardApi {
     this.tweens.clear();
     this.decor?.dispose();
     this.weather?.dispose();
+    this.stalls.forEach((s) => s.dispose());
+    forgetSigns();
     this.pawns.forEach((p) => p.who.dispose());
     (this.skin.userData.line as THREE.Material).dispose();
     this.skin.dispose();

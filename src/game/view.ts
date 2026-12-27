@@ -21,6 +21,7 @@ export interface Narration {
 }
 
 export type Stage =
+  | { kind: 'intro' }
   | { kind: 'splash'; playerId: PlayerId; again: boolean }
   | { kind: 'deed'; tileId: TileId; playerId: PlayerId; result: 'bought' | 'declined' }
   | { kind: 'rent'; tileId: TileId; payerId: PlayerId; ownerId: PlayerId; amount: number; paid: boolean }
@@ -29,7 +30,9 @@ export type Stage =
   | { kind: 'jail'; playerId: PlayerId; mode: 'in' | 'out' | 'fail'; message: Narration }
   | { kind: 'debt'; playerId: PlayerId; amount: number }
   | { kind: 'build'; tileId: TileId; playerId: PlayerId; level: number; sold: boolean; from: number; to: number }
-  | { kind: 'festival'; tileId: TileId; playerId: PlayerId; multiplier: number }
+  | { kind: 'festival'; tileId: TileId; playerId: PlayerId; multiplier: number; from: number; to: number }
+  /** `need` is how many sets win the match, or 0. */
+  | { kind: 'set'; groupId: string; playerId: PlayerId; count: number; need: number }
   | { kind: 'auctionResult'; tileId: TileId; winnerId: PlayerId | null; amount: number }
   | { kind: 'tradeResult'; trade: TradeProposal; accepted: boolean }
   | { kind: 'bankrupt'; playerId: PlayerId };
@@ -70,6 +73,8 @@ export interface BoardApi {
   setRate(rate: number): void;
   setActive(playerId: PlayerId | null): void;
   focus(tileIndex: number | null): void;
+  /** Centres a space below the band with the news. */
+  spotlight(tileIndex: number): void;
   rollDice(dice: readonly [number, number]): Promise<void>;
   clearDice(): void;
   walk(playerId: PlayerId, path: readonly number[], onStep: (i: number, tileIndex: number) => Promise<void> | void): Promise<void>;

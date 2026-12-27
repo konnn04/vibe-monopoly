@@ -248,6 +248,7 @@ export function SettingsForm() {
         <Choice<Speed> label={t('speed')} value={s.speed} onChange={(speed) => settings.set({ speed })} options={[{ value: 'slow', label: t('speedSlow') }, { value: 'normal', label: t('speedNormal') }, { value: 'fast', label: t('speedFast') }]} />
       </div>
       <Toggle label={t('followCam')} value={s.followCam} onChange={(followCam) => settings.set({ followCam })} />
+      <Toggle label={t('hints')} value={s.hints} onChange={(hints) => settings.set({ hints })} />
       <Toggle label={t('autoEndSetting')} value={s.autoEnd} onChange={(autoEnd) => settings.set({ autoEnd })} />
       <Toggle label={t('reduceMotion')} value={s.reduceMotion} onChange={(reduceMotion) => settings.set({ reduceMotion })} />
       <Toggle label={t('holidays')} value={s.holidays} onChange={(holidays) => settings.set({ holidays })} />

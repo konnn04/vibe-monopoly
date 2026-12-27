@@ -6,6 +6,12 @@ import { canBuildOnProperty } from '../packages/game-core/economy';
 import { DEFAULT_RULES_OPTIONS, GameEngine, RULESET_REGISTRY } from '../packages/game-core/engine';
 import { SeededRandomSource } from '../packages/game-core/rng';
 import { GameConfig, PlayerSetupInput } from '../packages/game-core/types';
+import { wardrobeSource } from '../../scripts/wardrobe';
+import art from '../character/wardrobe.json';
+import { fullSets, setsToWin } from '../packages/game-core/economy';
+import { hintsFor } from '../ui/Coach';
+import { translator } from '../ui/shared';
+import { worthWaiting } from './boot';
 import { createOfflineSession } from './session';
 
 const config = (pack: string, ruleset: string, count: number, turnLimit = 20): GameConfig => ({
@@ -57,6 +63,7 @@ await test('replaying the events on screen always ends at the engine state', asy
       })
     )
   );
+  for (const kind of ['intro', 'festival', 'set']) assert.ok(seen.has(kind), `never shown: ${kind}`);
   console.log(`      moments seen: ${[...seen].sort().join(', ')}`);
 });
 
@@ -92,6 +99,39 @@ await test('every language has every message with the same placeholders', () => 
       assert.equal(slots(messages[key]), slots(base[key]), `${code}.${key} has different placeholders`);
     }
   }
+});
+
+await test('hints fit the moment', () => {
+  const session = createOfflineSession(config('vn_provinces', 'festival', 2), LOCATION_PACK_REGISTRY.vn_provinces, bots(2).map((p, i) => ({ ...p, isBot: i > 0 })), { seed: 5, fixedRate: 1e6, selfId: 'p0' });
+  const view = { ...session.view.get(), idle: true, stage: null };
+  const { location } = view;
+  const group = location.groups.find((g) => g.tileIds.length === 3)!;
+  const [a, b, c] = group.tileIds;
+  const give = (owners: Record<string, string>) => Object.fromEntries(Object.entries(view.state.properties).map(([id, p]) => [id, { ...p, ownerId: owners[id] ?? null }]));
+  const ids = (state: object) => hintsFor({ ...view, state: { ...view.state, ...state } }, translator('vi'), () => true).map((h) => h.key);
+  const offer = { phase: 'WAITING_DECISION', pendingDecision: { type: 'BUY_OR_DECLINE', playerId: 'p0', tileId: c, price: 100 } };
+  assert.deepEqual(ids({ phase: 'PRE_ROLL', activePlayerId: 'p0', properties: give({}) }), ['hintRoll']);
+  assert.ok(ids({ ...offer, activePlayerId: 'p0', properties: give({}) }).includes('hintBuy'));
+  assert.ok(ids({ ...offer, activePlayerId: 'p0', properties: give({ [a]: 'p0', [b]: 'p0' }) }).includes('hintBuyLast'));
+  assert.ok(ids({ ...offer, activePlayerId: 'p0', properties: give({ [a]: 'p1', [b]: 'p1' }) }).includes('hintBlock'));
+  assert.ok(ids({ phase: 'PRE_ROLL', activePlayerId: 'p0', properties: give({ [a]: 'p0', [b]: 'p0', [c]: 'p1' }) }).includes('hintTrade'));
+  const full = { ...view.state, properties: give({ [a]: 'p0', [b]: 'p0', [c]: 'p0' }) };
+  assert.deepEqual(fullSets(full, location, 'p0'), [group.id]);
+  assert.equal(setsToWin(full), 3);
+  assert.ok(ids(full).includes('hintBuild'));
+  session.dispose();
+});
+
+await test('the loading screen waits only for a fast connection, and never past its limit', () => {
+  assert.equal(worthWaiting(500, 1000, 0, 0), true, 'too early to judge');
+  assert.equal(worthWaiting(500, 2500, 6e6, 12e6), true, 'done at 4.5 s');
+  assert.equal(worthWaiting(500, 2500, 5e5, 12e6), false, 'would take 48 s');
+  assert.equal(worthWaiting(500, 2500, 0, 12e6), false, 'nothing arrives');
+  assert.equal(worthWaiting(500, 9500, 11.9e6, 12e6), false, 'limit reached');
+});
+
+await test('the wardrobe pictures match the clothes', () => {
+  assert.equal(art.source, wardrobeSource(), 'Clothes changed: open the game on the development server and run "await __wardrobe()" in the browser console');
 });
 
 await test('every card is translated', () => {

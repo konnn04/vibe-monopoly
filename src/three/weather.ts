@@ -4,7 +4,7 @@ import { Kit, paint } from './kit';
 export type WeatherKind = 'rain' | 'storm';
 type Mood = 'clear' | 'windy' | WeatherKind;
 
-const DROPS = 420, GUSTS = 16, BIRDS = 6, TOP = 15;
+const DROPS = 420, GUSTS = 9, BIRDS = 3, TOP = 15;
 const smoothTo = (from: number, to: number, dt: number, speed: number) => from + (to - from) * (1 - Math.exp(-dt * speed));
 
 function cloud(scale: number): THREE.BufferGeometry {
@@ -64,7 +64,7 @@ export class Weather {
       x.count = 0;
       this.group.add(x);
     }
-    [[-1.15, 0.98, 5.5, 1.5], [-0.62, 1.12, 7, 1.8], [0.72, 1.1, 6.6, 1.6], [1.2, 1, 5.2, 1.35]].forEach(([a, d, y, size]) => {
+    [[-1.15, 1.04, 5.5, 1.5], [1.2, 1.06, 5.2, 1.35]].forEach(([a, d, y, size]) => {
       const mesh = new THREE.Mesh(cloud(size), this.cloudPaint);
       this.group.add(mesh);
       this.clouds.push({ mesh, a, d: d * half * 1.95, y });
@@ -101,8 +101,7 @@ export class Weather {
 
   /** A jagged ribbon from a cloud down to the sea. */
   private strike(): void {
-    // From the outer clouds: the ones in the middle are behind the bar at the top of the screen.
-    const from = this.clouds[Math.random() < 0.5 ? 0 : 3].mesh.position;
+    const from = this.clouds[Math.random() < 0.5 ? 0 : 1].mesh.position;
     this.bolts.forEach((b, n) => {
       const pts: number[] = [];
       let x = from.x + n * 0.4, y = from.y - 0.4, px = x, py = y;

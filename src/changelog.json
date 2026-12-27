@@ -1,5 +1,46 @@
 {
-  "next": [],
+  "next": [
+    {
+      "vi": "Thông báo lớn cho cả bàn khi có lễ hội, đủ bộ màu, khách sạn hoặc phá sản, tiền thuê chạy tăng lên",
+      "en": "Big news for the whole table: festivals, full colour sets, hotels and bankruptcies, with the rent counting up",
+      "zh": "全桌大通知：庆典、集齐色组、酒店和破产，租金数字滚动上涨",
+      "ja": "お祭り、カラーセット完成、ホテル、破産を全員に大きくお知らせ。レンタル料も増えていきます",
+      "ko": "축제, 색상 세트, 호텔, 파산을 모두에게 크게 알리고 통행료가 올라가는 모습을 보여 줍니다",
+      "es": "Grandes avisos para toda la mesa: festivales, grupos completos, hoteles y bancarrotas, con el alquiler subiendo"
+    },
+    {
+      "vi": "Ô đang có lễ hội mọc cổng đèn lồng, càng nhân nhiều càng lớn",
+      "en": "A lantern gate grows on festival spaces, larger with every multiplier",
+      "zh": "庆典格会长出灯笼门，倍数越高越大",
+      "ja": "お祭りのマスに提灯の門が立ち、倍率が上がるほど大きくなります",
+      "ko": "축제 칸에 등불 문이 생기고 배수가 오를수록 커집니다",
+      "es": "En las casillas con festival crece un arco de farolillos, mayor con cada multiplicador"
+    },
+    {
+      "vi": "Gợi ý ngắn trong lúc chơi, tự tắt, bật tắt trong Cài đặt",
+      "en": "Short hints during a match that close by themselves, with a switch in Settings",
+      "zh": "游戏中的简短提示会自动消失，可在设置中开关",
+      "ja": "プレイ中の短いヒント。自動で消え、設定で切り替えできます",
+      "ko": "게임 중 짧은 도움말이 저절로 사라지며 설정에서 끌 수 있습니다",
+      "es": "Consejos breves durante la partida que se cierran solos, con interruptor en Ajustes"
+    },
+    {
+      "vi": "Màn giới thiệu người chơi trước ván và màn hình tải game",
+      "en": "Players are introduced before a match, and there is a loading screen",
+      "zh": "开局前介绍玩家，并新增加载画面",
+      "ja": "対戦前のプレイヤー紹介と読み込み画面を追加",
+      "ko": "게임 전 플레이어 소개와 로딩 화면 추가",
+      "es": "Presentación de los jugadores antes de la partida y pantalla de carga"
+    },
+    {
+      "vi": "Tủ đồ mượt hơn, hình nét hơn; bàn cờ gọn hơn; xúc xắc ném từ tay nhân vật",
+      "en": "Smoother, sharper wardrobe, a tidier board, and dice thrown from your character’s hands",
+      "zh": "衣柜更流畅清晰，棋盘更整洁，骰子从角色手中掷出",
+      "ja": "衣装がなめらかで鮮明に。盤面もすっきり、サイコロはキャラクターが投げます",
+      "ko": "옷장이 더 부드럽고 선명해지고, 보드가 깔끔해지고, 캐릭터가 주사위를 던집니다",
+      "es": "Vestuario más fluido y nítido, tablero más limpio y dados lanzados por tu personaje"
+    }
+  ],
   "releases": [
     {
       "version": "1.1.0",

@@ -232,7 +232,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   return (
     <div className="title" style={background ? { backgroundImage: `url("${background}")` } : undefined}>
       {!background && wide && (
-        <BoardView key={`${packId}-${skin}-${setup.players}`} location={location} state={preview} insets={{ top: 30, right: 470, bottom: 30, left: 250 }} onReady={() => undefined} />
+        <BoardView key={`${packId}-${skin}-${setup.players}`} location={location} state={preview} insets={{ top: 30, right: 470, bottom: 30, left: 250 }} still={sheet === 'wardrobe' || sheet === 'photo'} onReady={() => undefined} />
       )}
       <section className="hero">
         <Model look={setup.tokenId} />

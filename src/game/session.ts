@@ -1,7 +1,7 @@
 import { DEFAULT_BOT_POLICY, createPublicView } from '../packages/game-bots';
-import { calculateRent, canBuildOnProperty, getTileById } from '../packages/game-core/economy';
+import { calculateRent, canBuildOnProperty, fullSets, getTileById, setsToWin } from '../packages/game-core/economy';
 import { GameEngine, RULESET_REGISTRY } from '../packages/game-core/engine';
-import { PACE, shownByAnother, travelTime } from '../packages/game-core/pacing';
+import { introTime, PACE, shownByAnother, travelTime } from '../packages/game-core/pacing';
 import { SeededRandomSource } from '../packages/game-core/rng';
 import {
   GameAction,
@@ -107,10 +107,19 @@ export class GameSession {
     const fresh = this.latest.turnNumber === 1 && !this.latest.hasRolledThisTurn;
     if (fresh) {
       this.note(say('nStart', undefined));
-      await this.clock.wait(700);
+      this.stage({ kind: 'intro' });
+      void play('festival', 1, 0.7);
+      await Promise.race([this.clock.wait(introTime(this.latest.players.length)), new Promise<void>((r) => (this.endIntro = r))]);
+      this.stage(null);
+      await this.clock.wait(250);
       if (this.latest.activePlayerId === this.options.selfId) await this.splash(this.options.selfId, false);
     }
     void this.pump();
+  }
+
+  private endIntro?: () => void;
+  skipIntro(): void {
+    this.endIntro?.();
   }
 
   dispose(): void {
@@ -370,7 +379,10 @@ export class GameSession {
     for (const e of events) {
       if (done.has(e)) continue;
       done.add(e);
+      const before = this.view.get().state;
       await this.show(e, events, next, takeMoney);
+      if (this.dead) return;
+      if (/^(PROPERTY_BOUGHT|AUCTION_WON|TRADE_COMPLETED|PLAYER_BANKRUPT)$/.test(e.type)) await this.cheerSets(before);
       if (this.dead) return;
     }
 
@@ -386,6 +398,28 @@ export class GameSession {
         if (s.ownerId !== p.ownerId || s.houses !== p.houses || s.hasHotel !== p.hasHotel || s.isMortgaged !== p.isMortgaged || s.festivalMultiplier !== p.festivalMultiplier) {
           this.onDrift(`${id} differs after ${events.map((x) => x.type)}`);
         }
+      }
+    }
+  }
+
+  /** Tells the whole table when somebody has just completed a colour group. */
+  private async cheerSets(before: GameState): Promise<void> {
+    const { location } = this.options;
+    const { state } = this.view.get();
+    for (const p of state.players) {
+      const had = fullSets(before, location, p.id), has = fullSets(state, location, p.id);
+      for (const groupId of has.filter((g) => !had.includes(g))) {
+        const group = location.groups.find((g) => g.id === groupId)!;
+        const mine = playerColor(state, p.id);
+        void play('festival');
+        this.board?.spotlight(this.indexOf(group.tileIds[group.tileIds.length >> 1]));
+        this.stage({ kind: 'set', groupId, playerId: p.id, count: has.length, need: setsToWin(state) });
+        this.note(say('nSet', p.id, { group: { x: group.name } }));
+        group.tileIds.forEach((id) => { const i = this.indexOf(id); this.board?.burst(i, [group.colorHex, mine, '#ffffff', '#ffc83d']); this.board?.pulse(i, group.colorHex); });
+        this.react(p.id, 'dance', PACE.set);
+        await this.wait(PACE.set);
+        if (this.dead) return;
+        this.stage(null);
       }
     }
   }
@@ -434,10 +468,10 @@ export class GameSession {
       case 'DICE_ROLLED': {
         this.stage(null);
         this.tell(say('nRolling', e.playerId), { step: 0 });
-        void play('dice-roll');
+        void play('dice-roll', 1, 0.45);
         this.board?.focus(null);
         await this.animate(this.board?.rollDice(e.dice), PACE.diceTumble);
-        void play('dice-land');
+        void play('dice-land', 1, 0.4);
         this.patch((s) => ({ ...s, lastDice: e.dice, hasRolledThisTurn: true }));
         this.note(say('nRolled', e.playerId, { a: e.dice[0], b: e.dice[1], sum: e.sum }));
         await this.wait(PACE.diceHold);
@@ -654,11 +688,14 @@ export class GameSession {
       case 'FESTIVAL_MULTIPLIER_APPLIED': {
         const multiplier = next.properties[e.tileId].festivalMultiplier;
         const index = this.indexOf(e.tileId);
+        const tile = getTileById(location, e.tileId) as OwnableTileDefinition;
+        const from = calculateRent(this.view.get().state, location, tile, 7);
         this.patchProperty(e.tileId, { festivalMultiplier: multiplier });
-        this.board?.focus(index);
+        const to = calculateRent(this.view.get().state, location, tile, 7);
+        this.board?.spotlight(index);
         this.board?.burst(index, ['#ff5d8f', '#ffc83d', '#5ec8ff', '#ffffff']);
         void play('festival');
-        this.stage({ kind: 'festival', tileId: e.tileId, playerId: e.playerId, multiplier });
+        this.stage({ kind: 'festival', tileId: e.tileId, playerId: e.playerId, multiplier, from, to });
         this.note(say('nFestival', e.playerId, { tile: { t: e.tileId }, n: multiplier }));
         this.react(e.playerId, 'dance', PACE.festival);
         await this.wait(PACE.festival);

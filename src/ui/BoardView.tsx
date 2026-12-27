@@ -23,10 +23,12 @@ interface Props {
   onReady: (board: BoardScene) => void;
   onGone?: () => void;
   onUserCamera?: (moved: boolean) => void;
+  /** Keeps the last picture on screen without drawing new ones. */
+  still?: boolean;
 }
 
 /** Hosts the 3D board. Remount it (with a key) to change map or theme. */
-export function BoardView({ location, state, insets, onReady, onGone, onUserCamera }: Props) {
+export function BoardView({ location, state, insets, onReady, onGone, onUserCamera, still = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<BoardScene | null>(null);
   const [failed, setFailed] = useState(false);
@@ -78,6 +80,7 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
   useEffect(() => scene.current?.setLabels(labelsFor(t)), [s.language]);
   useEffect(() => scene.current?.setOptions({ follow: s.followCam, low: s.lowGraphics, calm: s.reduceMotion }), [s.followCam, s.lowGraphics, s.reduceMotion]);
   useEffect(() => scene.current?.setHoliday(holiday), [holiday]);
+  useEffect(() => { if (scene.current) scene.current.still = still; }, [still]);
   useEffect(() => scene.current?.setWeather(s.weather), [s.weather]);
   useEffect(() => scene.current?.setInsets(insets), [insets.top, insets.right, insets.bottom, insets.left]);
 

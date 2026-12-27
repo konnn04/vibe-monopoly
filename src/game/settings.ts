@@ -19,6 +19,8 @@ export interface Settings {
   holidays: boolean;
   /** Wind, rain and storms around the board. */
   weather: boolean;
+  /** Short advice during a match. */
+  hints: boolean;
 }
 
 const KEY = 'typhu:settings:v2';
@@ -40,6 +42,7 @@ function load(): Settings {
     reduceMotion: false,
     holidays: true,
     weather: true,
+    hints: true,
   };
   if (typeof window === 'undefined') return defaults;
   defaults.language = detectLocale();

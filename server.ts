@@ -2,8 +2,11 @@ import dotenv from 'dotenv';
 import express from 'express';
 import http from 'node:http';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { z } from 'zod';
 import {
@@ -30,7 +33,8 @@ import {
   GameEngine,
   RULESET_REGISTRY,
 } from './src/packages/game-core/engine';
-import { estimateDuration, PACE } from './src/packages/game-core/pacing';
+import { estimateDuration, introTime, PACE } from './src/packages/game-core/pacing';
+import { fullSets } from './src/packages/game-core/economy';
 import { SeededRandomSource } from './src/packages/game-core/rng';
 import { validateGameConfig } from './src/packages/game-core/validator';
 import {
@@ -53,6 +57,9 @@ dotenv.config({ path: ['.env.local', '.env'], quiet: true });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const FOREVER = 'public, max-age=31536000, immutable';
+const brotli = promisify(zlib.brotliCompress) as (data: Buffer, options: zlib.BrotliOptions) => Promise<Buffer>;
+
 interface ServerRoomRuntime {
   code: RoomCode;
   hostPlayerId: PlayerId;
@@ -68,6 +75,8 @@ interface ServerRoomRuntime {
   discord: { instanceId: string; seats: Map<string, PlayerId> } | null;
   createdAt: number;
   lastActivityAt: number;
+  /** Finished colour groups at the last move, to leave time for the announcement of a new one. */
+  sets?: number;
 }
 
 const rooms = new Map<RoomCode, ServerRoomRuntime>();
@@ -181,6 +190,12 @@ function scheduleServerBotStep(
     return;
   }
 
+  const { location } = room.engine;
+  const sets = state.players.reduce((n, p) => n + fullSets(state, location, p.id).length, 0);
+  const news = Math.max(0, sets - (room.sets ?? 0)) * PACE.set;
+  room.sets = sets;
+  const intro = state.turnNumber === 1 && !state.hasRolledThisTurn && !shown.length ? introTime(state.players.length) : 0;
+
   room.botTimer = setTimeout(() => {
     if (!room.engine) return;
     const currentState = room.engine.getState();
@@ -213,7 +228,7 @@ function scheduleServerBotStep(
       });
       scheduleServerBotStep(io, room, result.transition.events);
     }
-  }, estimateDuration(shown) + (state.phase === 'AUCTION' ? PACE.thinkAuction : PACE.think));
+  }, intro + news + estimateDuration(shown) + (state.phase === 'AUCTION' ? PACE.thinkAuction : PACE.think));
 }
 
 /** How long a dropped player's seat is held before a bot plays on for them. They can still come back later. */
@@ -880,7 +895,30 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(__dirname, 'dist');
-    app.use(express.static(distPath));
+    // The bundle is large: send it packed, compressing each file once.
+    const packed = new Map<string, Promise<Buffer | null>>();
+    app.get(/^\/assets\/[^/]+\.(js|css)$/, async (req, res, next) => {
+      if (!req.acceptsEncodings('br')) return next();
+      const name = path.basename(req.path);
+      if (!packed.has(name)) {
+        // Only files that exist are remembered, so made-up names cannot fill the memory.
+        const file = path.join(distPath, 'assets', name);
+        if (!fs.existsSync(file)) return next();
+        packed.set(name, brotli(fs.readFileSync(file), { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }).catch(() => null));
+      }
+      const body = await packed.get(name);
+      if (!body) return next();
+      res.setHeader('Content-Encoding', 'br');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Cache-Control', FOREVER);
+      res.type(path.extname(name)).send(body);
+    });
+    app.use(express.static(distPath, {
+      setHeaders: (res, file) => {
+        // These addresses change whenever the content does.
+        if (/[?&]v=\w+/.test(res.req.originalUrl) || /[\\/]assets[\\/][^\\/]+-[\w-]{8}\.\w+$/.test(file)) res.setHeader('Cache-Control', FOREVER);
+      },
+    }));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });

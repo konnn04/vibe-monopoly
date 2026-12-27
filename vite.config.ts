@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+import {saveWardrobePlugin} from './scripts/wardrobe';
 
 export default defineConfig(() => {
   return {
-    plugins: [react()],
+    plugins: [react(), saveWardrobePlugin() as Plugin],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

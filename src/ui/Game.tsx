@@ -8,8 +8,10 @@ import { settings } from '../game/settings';
 import { useStore } from '../game/store';
 import { calculateRent, getTileById, isOwnableTile } from '../packages/game-core/economy';
 import { PlayerId, TileId } from '../packages/game-core/types';
+import { prepare } from '../character/Character';
 import { BoardScene, Insets } from '../three/BoardScene';
 import { BoardView } from './BoardView';
+import { Coach, Perks } from './Coach';
 import { LogPanel, MenuPanel, PlayerPanel, Results, TilePanel, TradePanel } from './Panels';
 import { StageLayer, TileChip, useUpgrade } from './Stage';
 import { Button, Icon, MatchContext, PanelName, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
@@ -288,6 +290,10 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     session.setPaused(next?.kind === 'menu');
   }, [session]);
 
+  // The figures on event cards are more detailed than those on the board: have them ready beforehand.
+  const looks = state.players.map((p) => p.tokenId).join();
+  useEffect(() => { void prepare(looks.split(',')); }, [looks]);
+
   const holiday = useHoliday(view.state.config.locationPackId);
   useEffect(() => { setMusic(holidayMusic(holiday) ?? 'bgm-game'); }, [holiday]);
 
@@ -352,7 +358,9 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
           ? <div className="plates-strip">{plates(ids.map((_, i) => i))}</div>
           : <><div className="plates left">{plates(seats[0])}</div><div className="plates right">{plates(seats[1])}</div></>}
         {ready && <StageLayer onEndTurn={endTurn} />}
-        {ready && <Dock onEnd={endTurn} />}
+        {ready && view.stage?.kind !== 'intro' && <Dock onEnd={endTurn} />}
+        {ready && <Coach />}
+        {ready && <Perks />}
         {moved && <button type="button" className="recenter" onClick={() => board.current?.recenter()}><Icon name="target" />{t('recenter')}</button>}
         <Coins session={session} />
         {!ready && <div className="loading"><span className="die" />{t('loading')}</div>}

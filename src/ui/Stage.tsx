@@ -5,6 +5,7 @@ import { currentActor } from '../game/session';
 import { calculateRent, getTileById } from '../packages/game-core/economy';
 import { CardDefinition, OwnableTileDefinition, PlayerId, TileId, TradeProposal } from '../packages/game-core/types';
 import { Actor as Cast, SceneSpec } from '../character/scenes';
+import { Headline, Intro } from './Headline';
 import { Theater } from './Theater';
 import { Button, Icon, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
 
@@ -336,12 +337,6 @@ export function StageLayer({ onEndTurn }: { onEndTurn: () => void }) {
         );
         break;
       }
-      case 'festival': {
-        const tile = getTileById(view.location, stage.tileId)!;
-        key = 'festival';
-        body = <Show id={key} sky="night" spec={{ kind: 'festival', who: cast(stage.playerId) }}><h3>{t('nFestival', { tile: t.text(tile.name), n: stage.multiplier })}</h3></Show>;
-        break;
-      }
       case 'auctionResult': {
         const tile = getTileById(view.location, stage.tileId)!;
         key = 'auctionResult';
@@ -360,10 +355,6 @@ export function StageLayer({ onEndTurn }: { onEndTurn: () => void }) {
             <p><Say text={{ key: stage.accepted ? 'nTradeYes' : 'nTradeNo', values: { name: { p: stage.trade.fromPlayerId }, owner: { p: stage.trade.toPlayerId } } }} /></p>
           </Show>
         );
-        break;
-      case 'bankrupt':
-        key = 'bankrupt';
-        body = <Show id={key} sky="storm" tone="bad" spec={{ kind: 'bankrupt', who: cast(stage.playerId) }}><h3><Say text={{ key: 'nBankrupt', values: { name: { p: stage.playerId } } }} /></h3><p>{t('bankruptNote')}</p></Show>;
         break;
     }
   } else if (state.activeAuction) {
@@ -401,6 +392,8 @@ export function StageLayer({ onEndTurn }: { onEndTurn: () => void }) {
       </div>
     );
   }
+  if (stage?.kind === 'intro') return <Intro />;
+  if (stage?.kind === 'festival' || stage?.kind === 'set' || stage?.kind === 'bankrupt' || (stage?.kind === 'build' && stage.level === 5 && !stage.sold)) return <Headline key={`${stage.kind}-${stage.playerId}`} stage={stage} cast={cast} />;
   if (!body) return null;
   return <div className={`stage ${side.current.at}`}><div className="pop" key={key}>{body}</div></div>;
 }

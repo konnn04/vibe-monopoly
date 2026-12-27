@@ -42,6 +42,7 @@ flowchart LR
 | `src/ui/` | React screens and panels |
 | `src/i18n/` | Texts in six languages |
 | `scripts/` | Asset list, default art and sound, server bundle |
+| `public/wardrobe/` | Pictures of the clothes, made by the game itself |
 | `public/assets/` | Sounds and pictures that can be replaced |
 
 ## Timing
@@ -51,6 +52,14 @@ flowchart LR
 ## Characters
 
 Characters are built in code, not loaded from model files. A character's look is a short text in `tokenId`, so outfits travel with the seat and need no upload.
+
+Outfits are built in a Web Worker (`src/character/tailor.worker.ts`), because one takes about 100 ms. Without workers they are built on the main thread.
+
+## Loading
+
+`index.html` contains the loading screen, and `src/game/boot.ts` fills it. Pictures, fonts and sound effects come first. On a fast connection the music is downloaded too; otherwise the game opens and the music loads in the background. The game's own code decides to open at 9.5 seconds at the latest, so only the download of that code can take longer.
+
+The production server sends scripts and styles with Brotli and lets browsers keep files whose address changes with their content.
 
 ## Storage in the browser
 

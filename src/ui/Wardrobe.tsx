@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { play } from '../game/audio';
 import { COUNTS, decodeLook, DYES, encodeLook, ItemSlot, Look, randomLook, SKINS, Slot } from '../character/look';
-import { thumbnail } from '../character/studio';
+import { itemPicture } from '../character/wardrobeArt';
 import { MessageKey } from '../i18n';
 import { itemNames } from '../i18n/outfit';
 import { Model, Part } from './Theater';
@@ -18,27 +18,6 @@ const TABS: readonly Tab[] = [
   { slot: 'neck', label: 'tabNeck', part: 'back', dyes: ['neckC'] },
   { slot: 'ring', label: 'tabRing', part: 'hand', dyes: ['ringC'] },
 ];
-
-/** Pictures are taken one at a time, so opening a tab never freezes the screen. */
-const jobs: (() => void)[] = [];
-let working = false;
-function work(): void {
-  const job = jobs.shift();
-  if (!job) { working = false; return; }
-  job();
-  setTimeout(work, 0);
-}
-function Thumb({ slot, item }: { slot: ItemSlot; item: number }) {
-  const [src, setSrc] = useState(() => thumbnail(slot, item, true));
-  useEffect(() => {
-    if (src) return;
-    const job = () => setSrc(thumbnail(slot, item));
-    jobs.push(job);
-    if (!working) { working = true; setTimeout(work, 0); }
-    return () => { const i = jobs.indexOf(job); if (i >= 0) jobs.splice(i, 1); };
-  }, []);
-  return src ? <img src={src} alt="" draggable={false} /> : <span className="thumb-wait" />;
-}
 
 function Swatches({ label, colors, value, onChange }: { label: string; colors: readonly string[]; value: number; onChange: (i: number) => void }) {
   return (
@@ -88,7 +67,7 @@ export function Wardrobe({ tokenId, photo, usePhoto, onSave, onPhoto, onClose }:
           <div className="w-items" role="radiogroup" aria-label={t(tab.label)}>
             {Array.from({ length: COUNTS[tab.slot] }, (_, i) => (
               <button key={i} type="button" role="radio" aria-checked={look[tab.slot] === i} className={look[tab.slot] === i ? 'on' : ''} onClick={() => { void play('ui-click'); setWhole(false); change({ [tab.slot]: i }); }}>
-                <Thumb slot={tab.slot} item={i} /><span>{names[i]}</span>
+                <i className="thumb" style={itemPicture(tab.slot, i)} /><span>{names[i]}</span>
               </button>
             ))}
           </div>

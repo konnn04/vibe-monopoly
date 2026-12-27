@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Character, characterMaterial } from './Character';
-import { encodeLook, ItemSlot, Look } from './look';
+import { COUNTS, encodeLook, ItemSlot, Look } from './look';
+import { SHEET_COLUMNS, SLOTS } from './wardrobeArt';
+
+/** These canvases are small, so ordinary screens get extra pixels for clean edges. */
+const SHARP = Math.min(2, Math.max(1.5, globalThis.devicePixelRatio || 1));
 
 /** Something the studio can film. */
 export interface Set3D {
@@ -30,13 +34,13 @@ class Studio {
   /** Set from the 'simpler graphics' option. */
   set low(on: boolean) {
     this.renderer.shadowMap.enabled = !on;
-    this.renderer.setPixelRatio(on ? 1 : Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(on ? 1 : SHARP);
     this.fit();
   }
 
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(SHARP);
     this.renderer.shadowMap.enabled = true;
     this.renderer.domElement.className = 'studio';
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -103,8 +107,6 @@ class Studio {
 
   private readonly shots = new Map<string, string>();
   private booth?: { scene: THREE.Scene; camera: THREE.PerspectiveCamera };
-
-  taken(key: string): string | undefined { return this.shots.get(key); }
 
   /** Photographs a look and keeps the picture under `key`. */
   shoot(key: string, code: string, { y, d, x = 0, yaw = -0.16 }: { y: number; d: number; x?: number; yaw?: number }, size: number, sky: readonly [string, string] | null): string {
@@ -175,12 +177,28 @@ const FRAMES: Record<ItemSlot, { y: number; d: number; x?: number; yaw?: number 
 const PLAIN: Look = { skin: 2, hair: 1, hairC: 15, top: 0, topC: 1, topC2: 0, bottom: 0, bottomC: 2, shoes: 0, shoesC: 1, hat: 0, hatC: 8, face: 0, faceC: 5, neck: 0, neckC: 19, ring: 0, ringC: 30 };
 const SHOWN: Record<ItemSlot, Partial<Look>> = { hair: {}, top: { topC: 30, topC2: 18 }, bottom: { bottomC: 31, top: 8 }, shoes: { shoesC: 8, bottomC: 17, bottom: 1 }, hat: {}, face: { hair: 2 }, neck: { hair: 2 }, ring: {} };
 
-/** Picture of one wardrobe item. With `ready`, only returns it if it was taken before. */
-export function thumbnail(slot: ItemSlot, item: number, ready = false): string | undefined {
-  const key = `${slot}-${item}`;
-  try {
-    return ready ? getStudio().taken(key) : getStudio().shoot(key, encodeLook({ ...PLAIN, ...SHOWN[slot], [slot]: item }), FRAMES[slot], 144, null);
-  } catch {
-    return undefined;
+/**
+ * Development only: photographs every wardrobe item and saves one sheet per slot in public/wardrobe.
+ * Run it from the browser console with `await __wardrobe()` after changing clothes, hair or poses.
+ */
+export async function saveWardrobe(): Promise<string> {
+  const CELL = 256;
+  for (const slot of SLOTS) {
+    const sheet = document.createElement('canvas');
+    sheet.width = CELL * SHEET_COLUMNS;
+    sheet.height = CELL * Math.ceil(COUNTS[slot] / SHEET_COLUMNS);
+    const g = sheet.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    for (let i = 0; i < COUNTS[slot]; i++) {
+      const img = new Image();
+      img.src = getStudio().shoot(`${slot}-${i}`, encodeLook({ ...PLAIN, ...SHOWN[slot], [slot]: i }), FRAMES[slot], CELL * 2, null);
+      await img.decode();
+      g.drawImage(img, (i % SHEET_COLUMNS) * CELL, Math.floor(i / SHEET_COLUMNS) * CELL, CELL, CELL);
+    }
+    const blob = await new Promise<Blob | null>((r) => sheet.toBlob(r, 'image/webp', 0.86));
+    const res = await fetch(`/__wardrobe/${slot}`, { method: 'POST', body: blob });
+    if (!res.ok) throw new Error(await res.text());
   }
+  return 'Saved in public/wardrobe';
 }
+if (import.meta.env?.DEV) Object.assign(window, { __wardrobe: saveWardrobe, __studio: getStudio });

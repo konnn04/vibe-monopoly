@@ -5,6 +5,7 @@ import { decodeLook } from './look';
 import { ANIMS, AnimName, KEYS, Pose, PoseKey } from './poses';
 import { B, Bone, BONES, V3 } from './sew';
 import { joint } from './shape';
+import { sew } from './tailor';
 
 const X = J.armX, L = J.legX;
 /** Joint positions in the rest pose, with their parents. */
@@ -24,16 +25,30 @@ const HIPS = RIG.hips.at[1], BROW = RIG.browL.at[1] - RIG.head.at[1];
 const raise = (v: number): number => (v > 1.75 ? 1.75 + (v - 1.75) * 0.45 : v);
 
 const geometries = new Map<string, { geometry: THREE.BufferGeometry; users: number }>();
+const keyOf = (code: string, coarse: boolean) => (coarse ? `${code}~` : code);
+function stow(key: string, geometry: THREE.BufferGeometry): { geometry: THREE.BufferGeometry; users: number } {
+  // Keep a few unused outfits around: the same faces come back all the time.
+  if (geometries.size > 40) for (const [k, old] of geometries) if (!old.users) { old.geometry.dispose(); geometries.delete(k); if (geometries.size <= 30) break; }
+  const g = { geometry, users: 0 };
+  geometries.set(key, g);
+  return g;
+}
 function borrow(code: string, coarse: boolean): THREE.BufferGeometry {
-  const key = coarse ? `${code}~` : code;
-  let g = geometries.get(key);
-  if (!g) {
-    // Keep a few unused outfits around: the same faces come back all the time.
-    if (geometries.size > 40) for (const [k, old] of geometries) if (!old.users) { old.geometry.dispose(); geometries.delete(k); if (geometries.size <= 30) break; }
-    geometries.set(key, (g = { geometry: dress(decodeLook(code), coarse), users: 0 }));
-  }
+  const key = keyOf(code, coarse);
+  const g = geometries.get(key) ?? stow(key, dress(decodeLook(code), coarse));
   g.users++;
   return g.geometry;
+}
+
+/** Gets outfits ready in the background, so that nobody waits when they are first shown. */
+export async function prepare(codes: readonly string[], coarse = false): Promise<void> {
+  await Promise.all([...new Set(codes)].map(async (code) => {
+    const key = keyOf(code, coarse);
+    if (geometries.has(key)) return;
+    const geometry = await sew(code, coarse);
+    if (geometries.has(key)) geometry.dispose();
+    else stow(key, geometry);
+  }));
 }
 
 /** Drawn look: two flat tones with a soft edge, plus shine on polished things. One material per renderer. */
@@ -83,6 +98,9 @@ export class Character {
   readonly bones = {} as Record<Bone, THREE.Bone>;
   anim: AnimName = 'idle';
   private code: string;
+  /** The outfit asked for last; it may still be on its way. */
+  private wanted: string;
+  private gone = false;
   private t = Math.random() * 5;
   private clock = Math.random() * 3;
   private fade = 1;
@@ -92,7 +110,7 @@ export class Character {
   private queue: { anim: AnimName; at: number } | null = null;
 
   constructor(code: string, material: THREE.Material, private readonly coarse = false) {
-    this.code = code;
+    this.code = this.wanted = code;
     const list: THREE.Bone[] = [];
     for (const name of BONES) {
       const { parent, at: [x, y, z] } = RIG[name];
@@ -122,7 +140,13 @@ export class Character {
   }
 
   wear(code: string): void {
-    if (code === this.code) return;
+    if (code === this.wanted) return;
+    this.wanted = code;
+    if (geometries.has(keyOf(code, this.coarse))) this.change(code);
+    else void prepare([code], this.coarse).then(() => { if (!this.gone && this.wanted === code) this.change(code); });
+  }
+
+  private change(code: string): void {
     const next = borrow(code, this.coarse);
     this.release();
     this.code = code;
@@ -197,6 +221,7 @@ export class Character {
   }
 
   dispose(): void {
+    this.gone = true;
     this.release();
     this.mesh.skeleton.dispose();
     this.root.removeFromParent();

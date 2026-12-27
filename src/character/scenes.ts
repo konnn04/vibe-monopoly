@@ -22,7 +22,8 @@ export type SceneSpec =
   | { kind: 'auction'; who: Actor | null; others: readonly Actor[]; picture: string }
   | { kind: 'trade'; a: Actor; b: Actor; accepted: boolean }
   | { kind: 'debt' | 'bankrupt'; who: Actor }
-  | { kind: 'podium'; ranks: readonly Actor[] };
+  | { kind: 'podium'; ranks: readonly Actor[] }
+  | { kind: 'lineup'; who: readonly Actor[] };
 
 /** The tax officer wears the same uniform every time. */
 const OFFICER = 'look-3159w08w457w155800';
@@ -469,6 +470,22 @@ export function buildScene(spec: SceneSpec): Set3D {
         if (t < 1.25) return void o.scale.setScalar(0.0001);
         o.position.set((rand(i) - 0.5) * 1.5, 1.95 - ((t * 2.6 + rand(i, 1) * 2) % 1.95), (rand(i, 2) - 0.5) * 0.8);
       }, false);
+    }
+
+    case 'lineup': {
+      const n = spec.who.length;
+      const d = new Diorama(Math.max(2.6, n * 0.98), 2.5, 0.92);
+      const k = new Kit();
+      const place = (i: number) => (i - (n - 1) / 2) * 0.98;
+      spec.who.forEach((r, i) => k.cyl(0.42, 0.45, 0.08, r.color, { at: [place(i), -0.04, 0] }, 32));
+      d.prop(k);
+      spec.who.forEach((r, i) => {
+        const start = 0.3 + i * 0.4;
+        const c = d.cast(r.look, place(i), 0, 0);
+        d.tick((t) => { const s = pop((t - start) / 0.35); c.root.scale.setScalar(Math.max(0.001, s)); c.root.position.y = Math.sin(clamp((t - start) / 0.45) * Math.PI) * 0.35; });
+        d.act(c, start, (['wave', 'jump', 'flex', 'dance'] as const)[i % 4]).act(c, start + 1.5, 'idle').act(c, 0.5 + n * 0.4 + 0.7, 'jump');
+      });
+      return d;
     }
 
     case 'podium': {

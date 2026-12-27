@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { HolidayId } from '../packages/game-content/holidays';
 import { SantaFlight, TetParty } from './flyby';
-import { Kit, mesh, paint, pine } from './kit';
+import { Kit, mesh, paint } from './kit';
 import { SnowCover } from './snow';
 
 type Vec = [number, number, number];
@@ -178,12 +178,9 @@ const DECOR: Record<HolidayId, Placer> = {
   christmas(k, [a, b], [c, d]) {
     christmasTree(k, a, 1.15);
     gift(k, shift(a, -1.1, 0.4), 1, '#e0483a', '#ffe08a');
-    gift(k, shift(a, 1.05, 0.45), 0.85, '#3e8ed0', '#ffffff');
     christmasTree(k, b, 0.95);
-    pine(k, shift(b, 0, 1.4), 0.8, '#3f8f66');
     snowman(k, c, 0.95);
     gift(k, d, 1.1, '#2f9e5b', '#ffe08a');
-    gift(k, shift(d, 0.75, 0.1), 0.8, '#d63f73', '#ffffff');
   },
   new_year(k, [a, b], [c, d]) {
     balloons(k, a, 2.3, ['#ffcf4a', '#e0483a', '#ffffff', '#3e8ed0', '#ff8fb1']);
@@ -207,13 +204,11 @@ const DECOR: Record<HolidayId, Placer> = {
     festivalFlag(k, shift(a, -1.5), 2.5);
     festivalFlag(k, shift(a, 1.1), 2.5);
     festivalFlag(k, b, 2.7);
-    festivalFlag(k, shift(b, 0, 1.4), 2.4);
     banhChung(k, c, 0.85);
     drum(k, d, 0.8, '#a9793a', '#c99a50', '#7f5a28');
   },
   reunification(k, [a, b], [c, d]) {
     flag(k, shift(a, -0.9), 2.7);
-    flag(k, shift(a, 0.6), 2.7);
     flag(k, b, 2.7);
     balloons(k, shift(b, 0, 1.4), 1.9, ['#e0392f', '#ffcf4a', '#e0392f', '#ffffff', '#ffcf4a']);
     drum(k, c, 0.8, '#d5443a', '#fff0d0', '#ffcf4a');
@@ -221,16 +216,12 @@ const DECOR: Record<HolidayId, Placer> = {
   },
   national_day(k, [a, b], [c, d]) {
     flag(k, shift(a, -0.5), 3.1);
-    flag(k, shift(a, -1.7), 2.4);
-    flag(k, shift(a, 0.9), 2.4);
     flag(k, b, 3);
-    flag(k, shift(b, 0, 1.4), 2.4);
     drum(k, c, 0.9, '#d5443a', '#fff0d0', '#ffcf4a');
     rockets(k, d, 0.9);
   },
   mid_autumn(k, [a, b], [c, d]) {
     starLantern(k, shift(a, -0.8), 1.9, '#e0392f');
-    starLantern(k, shift(a, 0.7), 2.2, '#f08a2c');
     starLantern(k, b, 2.2, '#d63f73');
     lanternPole(k, shift(b, 0, 1.4), 1.9, '#ffb52e');
     mooncakes(k, c, 0.85);
@@ -242,11 +233,11 @@ const DECOR: Record<HolidayId, Placer> = {
 
 interface Drift { colors: string[]; shape: 'flake' | 'petal' | 'lantern'; count: number; speed: number; size: number }
 const DRIFT: Partial<Record<HolidayId, Drift>> = {
-  christmas: { colors: ['#ffffff'], shape: 'flake', count: 440, speed: 1.5, size: 1 },
-  tet: { colors: ['#ff9db8', '#ffc7d6', '#ffd23f', '#ffe27a'], shape: 'petal', count: 170, speed: 0.95, size: 1 },
-  hung_kings: { colors: ['#8fd06a', '#ffd23f', '#f6f1d0'], shape: 'petal', count: 90, speed: 0.8, size: 1 },
-  reunification: { colors: ['#e0392f', '#ffd23f'], shape: 'petal', count: 120, speed: 1.1, size: 0.9 },
-  mid_autumn: { colors: ['#ffb14a', '#ff8f3a', '#ffd06a'], shape: 'lantern', count: 30, speed: -0.65, size: 1 },
+  christmas: { colors: ['#ffffff'], shape: 'flake', count: 260, speed: 1.5, size: 1 },
+  tet: { colors: ['#ff9db8', '#ffc7d6', '#ffd23f', '#ffe27a'], shape: 'petal', count: 80, speed: 0.95, size: 1 },
+  hung_kings: { colors: ['#8fd06a', '#ffd23f', '#f6f1d0'], shape: 'petal', count: 45, speed: 0.8, size: 1 },
+  reunification: { colors: ['#e0392f', '#ffd23f'], shape: 'petal', count: 60, speed: 1.1, size: 0.9 },
+  mid_autumn: { colors: ['#ffb14a', '#ff8f3a', '#ffd06a'], shape: 'lantern', count: 18, speed: -0.65, size: 1 },
 };
 const FIREWORKS: Partial<Record<HolidayId, string[][]>> = {
   new_year: [['#ffcf4a', '#fff3c0'], ['#ff6f8f', '#ffd0dc'], ['#58c7ff', '#d8f3ff'], ['#7be08a', '#e4ffd8'], ['#c08bff', '#efe0ff']],

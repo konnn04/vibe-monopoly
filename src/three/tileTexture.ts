@@ -156,6 +156,7 @@ export class TileTexture {
       if (spot.inner === 'left') ctx.fillRect(band - 4, 0, 4, H);
       if (spot.inner === 'right') ctx.fillRect(W - band, 0, 4, H);
     }
+    if (face.festival > 1) { ctx.fillStyle = '#ffd3e2'; ctx.fillRect(x, y, w, h); }
     if (face.ownerColor) {
       ctx.globalAlpha = 0.16;
       ctx.fillStyle = face.ownerColor;
@@ -175,18 +176,6 @@ export class TileTexture {
       drawText(ctx, face.name, W / 2, y + 12, W - 34, 90, '#33261a', 44);
       drawImage(ctx, this.image, 26, y + 108, W - 52, h - 108 - 74);
       if (face.tag) pill(ctx, face.tag, W / 2, y + h - 42, W - 30, tagBg, tagFg, 34);
-    }
-    if (face.festival > 1) {
-      const cx = x + w - 48, cy = w > h ? y + 44 : y + 132;
-      ctx.fillStyle = '#e0326a';
-      ctx.beginPath();
-      ctx.arc(cx, cy, 38, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = `800 38px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`×${face.festival}`, cx, cy + 2);
     }
     if (face.mortgaged) {
       ctx.fillStyle = '#5b6470b8';
@@ -229,6 +218,8 @@ export async function centerTexture(gold: string, ground: string): Promise<THREE
     ctx.fillStyle = ground;
     ctx.fillRect(-S / 2, -S / 2, S, S);
     ctx.strokeStyle = ctx.fillStyle = gold;
+    // Quiet enough for the dice to stand out.
+    ctx.globalAlpha = 0.42;
     const ring = (r: number, width: number) => {
       ctx.lineWidth = width;
       ctx.beginPath();
@@ -243,13 +234,13 @@ export async function centerTexture(gold: string, ground: string): Promise<THREE
         ctx.restore();
       }
     };
-    [500, 478, 408, 318, 300].forEach((r, i) => ring(r, i === 0 ? 12 : 5));
-    around(72, () => { ctx.beginPath(); ctx.moveTo(-14, -470); ctx.lineTo(14, -470); ctx.lineTo(0, -418); ctx.fill(); });
+    [500, 408, 310].forEach((r, i) => ring(r, i === 0 ? 12 : 5));
     around(28, () => { ctx.beginPath(); ctx.arc(0, -363, 26, 0, Math.PI * 2); ctx.lineWidth = 6; ctx.stroke(); ctx.beginPath(); ctx.arc(0, -363, 9, 0, Math.PI * 2); ctx.fill(); });
     around(14, () => { ctx.beginPath(); ctx.moveTo(-30, -96); ctx.lineTo(0, -276); ctx.lineTo(30, -96); ctx.fill(); });
     ctx.beginPath();
     ctx.arc(0, 0, 112, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = ground;
     ctx.beginPath();
     ctx.arc(0, 0, 44, 0, Math.PI * 2);

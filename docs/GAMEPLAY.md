@@ -9,6 +9,8 @@ Two to eight players, people or bots, move around the board, buy land and charge
 3. **Manage** your land: build, sell, mortgage or trade.
 4. **End** the turn.
 
+Before the first roll everyone is introduced; press anywhere to skip it.
+
 Passing the start pays 200. Everyone starts with 1,500.
 
 ## Spaces
@@ -71,6 +73,12 @@ An event opens by itself for five days, going by the date in Vietnam. Its map ap
 
 Lunar dates follow the Vietnamese calendar. If two events overlap, the holiday nearest to today wins. Players can turn decoration, effects and holiday music off on the title screen or in the settings.
 
+## News and hints
+
+The whole table sees a band across the screen when someone hosts a festival, completes a colour group, opens a hotel or goes bankrupt. For festivals and hotels it shows the rent rising from the old amount to the new one. A festival also puts a lantern gate on its space, larger with each multiplier.
+
+After you complete a colour group, a card lists what it gives you. Short hints appear when they fit the moment, each once per match, and close by themselves. Turn them off in the settings.
+
 ## Weather
 
 Wind, rain and the odd storm pass around the board. Being sent to the island brings rain, and a bankruptcy brings a thunderstorm (heavy snow at Christmas). It never changes the rules, and can be turned off in the settings.
@@ -80,4 +88,4 @@ Wind, rain and the odd storm pass around the board. Being sent to the island bri
 - **Length:** 20, 35 or 80 rounds.
 - **Board style:** daytime, festival night or classic square.
 - **Bots:** easy, normal or hard. Bots fill every seat a person does not take.
-- **Settings:** animation speed, music and sound volume, camera follow, holiday decoration, weather, simpler graphics, reduced motion.
+- **Settings:** animation speed, music and sound volume, camera follow, holiday decoration, weather, hints, simpler graphics, reduced motion.
