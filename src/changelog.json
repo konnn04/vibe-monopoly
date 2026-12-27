@@ -1,39 +1,44 @@
 {
-  "next": [
-    {
-      "vi": "Chat trong trận online: nhấn Enter để viết và gửi. Phím Space bấm nút chính",
-      "en": "Chat in online matches: press Enter to write and send. Space presses the main button",
-      "zh": "在线对局可聊天：按 Enter 输入并发送，空格键按下主按钮",
-      "ja": "オンライン対戦にチャットを追加：Enterで入力・送信、スペースでメインボタン",
-      "ko": "온라인 게임 채팅: Enter로 입력하고 전송, 스페이스로 메인 버튼",
-      "es": "Chat en partidas en línea: pulsa Intro para escribir y enviar. Espacio pulsa el botón principal"
-    },
-    {
-      "vi": "Mất kết nối 30 giây hoặc không thao tác 45 giây thì máy chơi thay, có biểu tượng mới trên ảnh người chơi",
-      "en": "A bot plays for anyone disconnected for 30 seconds or idle for 45, with new icons on their picture",
-      "zh": "断线 30 秒或 45 秒无操作时由电脑代玩，头像上有新图标",
-      "ja": "接続切れ30秒または無操作45秒でコンピューターが代わりにプレイし、新しいアイコンを表示",
-      "ko": "30초간 연결이 끊기거나 45초간 조작이 없으면 컴퓨터가 대신하며 새 아이콘 표시",
-      "es": "Un bot juega por quien pierda la conexión 30 segundos o no haga nada en 45, con iconos nuevos en su imagen"
-    },
-    {
-      "vi": "Nhà không còn che tiền thuê, đưa chuột vào ô thì nhà mờ đi",
-      "en": "Buildings no longer hide the rent, and fade when you point at a space",
-      "zh": "建筑不再遮住租金，指向地块时建筑会变透明",
-      "ja": "建物が家賃を隠さなくなり、マスを指すと透けて見えるように",
-      "ko": "건물이 임대료를 가리지 않으며 칸을 가리키면 투명해짐",
-      "es": "Los edificios ya no tapan el alquiler y se vuelven transparentes al señalar una casilla"
-    },
-    {
-      "vi": "Tên địa điểm vừa trong ô, nút OK có đếm ngược",
-      "en": "Place names fit their spaces, and OK buttons count down",
-      "zh": "地名不再超出格子，确定按钮带倒计时",
-      "ja": "地名がマスに収まり、OKボタンにカウントダウンを追加",
-      "ko": "지명이 칸 안에 맞고 확인 버튼에 카운트다운 추가",
-      "es": "Los nombres caben en sus casillas y los botones de aceptar llevan cuenta atrás"
-    }
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.8.0",
+      "date": "2026-12-27",
+      "notes": [
+        {
+          "vi": "Chat trong trận online: nhấn Enter để viết và gửi. Phím Space bấm nút chính",
+          "en": "Chat in online matches: press Enter to write and send. Space presses the main button",
+          "zh": "在线对局可聊天：按 Enter 输入并发送，空格键按下主按钮",
+          "ja": "オンライン対戦にチャットを追加：Enterで入力・送信、スペースでメインボタン",
+          "ko": "온라인 게임 채팅: Enter로 입력하고 전송, 스페이스로 메인 버튼",
+          "es": "Chat en partidas en línea: pulsa Intro para escribir y enviar. Espacio pulsa el botón principal"
+        },
+        {
+          "vi": "Mất kết nối 30 giây hoặc không thao tác 45 giây thì máy chơi thay, có biểu tượng mới trên ảnh người chơi",
+          "en": "A bot plays for anyone disconnected for 30 seconds or idle for 45, with new icons on their picture",
+          "zh": "断线 30 秒或 45 秒无操作时由电脑代玩，头像上有新图标",
+          "ja": "接続切れ30秒または無操作45秒でコンピューターが代わりにプレイし、新しいアイコンを表示",
+          "ko": "30초간 연결이 끊기거나 45초간 조작이 없으면 컴퓨터가 대신하며 새 아이콘 표시",
+          "es": "Un bot juega por quien pierda la conexión 30 segundos o no haga nada en 45, con iconos nuevos en su imagen"
+        },
+        {
+          "vi": "Nhà không còn che tiền thuê, đưa chuột vào ô thì nhà mờ đi",
+          "en": "Buildings no longer hide the rent, and fade when you point at a space",
+          "zh": "建筑不再遮住租金，指向地块时建筑会变透明",
+          "ja": "建物が家賃を隠さなくなり、マスを指すと透けて見えるように",
+          "ko": "건물이 임대료를 가리지 않으며 칸을 가리키면 투명해짐",
+          "es": "Los edificios ya no tapan el alquiler y se vuelven transparentes al señalar una casilla"
+        },
+        {
+          "vi": "Tên địa điểm vừa trong ô, nút OK có đếm ngược",
+          "en": "Place names fit their spaces, and OK buttons count down",
+          "zh": "地名不再超出格子，确定按钮带倒计时",
+          "ja": "地名がマスに収まり、OKボタンにカウントダウンを追加",
+          "ko": "지명이 칸 안에 맞고 확인 버튼에 카운트다운 추가",
+          "es": "Los nombres caben en sus casillas y los botones de aceptar llevan cuenta atrás"
+        }
+      ]
+    },
     {
       "version": "1.7.0",
       "date": "2026-12-27",
