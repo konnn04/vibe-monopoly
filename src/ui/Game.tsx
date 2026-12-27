@@ -13,7 +13,7 @@ import { prepare } from '../character/Character';
 import { BoardScene, Insets } from '../three/BoardScene';
 import { BoardView } from './BoardView';
 import { Coach, Perks } from './Coach';
-import { keyOf } from './keys';
+import { keyOf, keyTyped } from './keys';
 import { LogPanel, MenuPanel, PlayerPanel, Results, TilePanel, TradePanel } from './Panels';
 import { StageLayer, TileChip, useUpgrade } from './Stage';
 import { Button, Icon, MatchContext, PanelName, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
@@ -333,13 +333,23 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
   }, [session]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
+    let known = true;
+    const last = { k: '', at: 0 };
+    const down = (e: KeyboardEvent) => {
       const k = keyOf(e, e.target as HTMLElement);
+      known = k !== null;
+      press(e, k);
+    };
+    const typed = (e: KeyboardEvent) => { if (!known) press(e, keyTyped(e, e.target as HTMLElement)); };
+    const press = (e: KeyboardEvent, k: string | null) => {
       if (!k || e.defaultPrevented || document.querySelector('.select-list')) return;
       const now = live.current;
       const camera = { q: [-0.16, 1], e: [0.16, 1], '+': [0, 1.15], '-': [0, 1 / 1.15] }[k];
       if (camera && !now.panel) { board.current?.nudge(camera[0], camera[1]); return; }
-      if (e.repeat) return;
+      // Typing tools send keys again and may mark a first press as held, so the time decides too.
+      const held = e.repeat && last.k === k && e.timeStamp - last.at < 800;
+      Object.assign(last, { k, at: e.timeStamp });
+      if (held) return;
 
       if (k === 'm') { toggleSound(); return; }
       if (k === 'f') { toggleFullscreen(); return; }
@@ -370,8 +380,9 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
       } else button = [...document.querySelectorAll<HTMLButtonElement>('[data-key]:not(:disabled)')].find((b) => b.dataset.key === k && b.offsetParent);
       if (button) { e.preventDefault(); button.click(); }
     };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
+    addEventListener('keydown', down);
+    addEventListener('keypress', typed);
+    return () => { removeEventListener('keydown', down); removeEventListener('keypress', typed); };
   }, [open, location, view.finished]);
 
   const sideOf = useCallback((index: number) => ((board.current?.screenOf(index)?.x ?? 0) > innerWidth / 2 ? 'right' as const : 'left' as const), []);

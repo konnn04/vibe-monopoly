@@ -10,7 +10,7 @@ import { wardrobeSource } from '../../scripts/wardrobe';
 import art from '../character/wardrobe.json';
 import { fullSets, setsToWin } from '../packages/game-core/economy';
 import { hintsFor } from '../ui/Coach';
-import { keyOf } from '../ui/keys';
+import { keyBehind, keyOf, keyTyped } from '../ui/keys';
 import { translator } from '../ui/shared';
 import { worthWaiting } from './boot';
 import { createOfflineSession } from './session';
@@ -143,6 +143,14 @@ await test('shortcuts ignore typing and work on every keyboard layout', () => {
   assert.equal(keyOf(press('ArrowLeft', 'ArrowLeft')), 'arrowleft');
   assert.equal(keyOf(press('ㅁ', 'KeyA')), 'a', 'Korean layout');
   assert.equal(keyOf(press('Process', 'KeyT')), 't', 'input method');
+  for (const letter of 'atlsqecmfxy') assert.equal(keyOf(press(letter, `Key${letter.toUpperCase()}`)), letter, 'small letters, without Caps Lock');
+  // UniKey: the second letter arrives as the changed first one, or only as a typed character.
+  assert.equal(keyOf(press('â', '')), 'a');
+  assert.deepEqual([...'âáàãêđấ'].map(keyBehind), ['a', 's', 'f', 'x', 'e', 'd', 's']);
+  assert.equal(keyOf(press('Unidentified', '')), null);
+  assert.equal(keyOf(press('Unidentified', '', { keyCode: 65 })), 'a');
+  assert.equal(keyTyped({ key: 't', charCode: 116, ctrlKey: false, metaKey: false, altKey: false }), 't');
+  assert.equal(keyTyped({ key: 't', charCode: 116, ctrlKey: false, metaKey: false, altKey: false }, { tagName: 'INPUT', type: 'text' }), null);
   assert.equal(keyOf(press('t', 'KeyT', { ctrlKey: true })), null);
   assert.equal(keyOf(press('t', 'KeyT'), { tagName: 'INPUT', type: 'text' }), null);
   assert.equal(keyOf(press('t', 'KeyT'), { tagName: 'INPUT', type: 'range' }), 't');
