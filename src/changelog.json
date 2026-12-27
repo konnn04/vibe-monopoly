@@ -1,15 +1,20 @@
 {
-  "next": [
-    {
-      "vi": "Chơi ngang trên điện thoại, tự vào toàn màn hình khi xoay ngang (Android)",
-      "en": "Play sideways on a phone, with automatic full screen when you turn it (Android)",
-      "zh": "手机支持横屏游玩，横屏时自动全屏（安卓）",
-      "ja": "スマホの横向きプレイに対応。横にすると自動で全画面（Android）",
-      "ko": "휴대폰 가로 플레이 지원, 돌리면 자동 전체 화면 (Android)",
-      "es": "Juega con el móvil en horizontal, con pantalla completa automática al girarlo (Android)"
-    }
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-27",
+      "notes": [
+        {
+          "vi": "Chơi ngang trên điện thoại, tự vào toàn màn hình khi xoay ngang (Android)",
+          "en": "Play sideways on a phone, with automatic full screen when you turn it (Android)",
+          "zh": "手机支持横屏游玩，横屏时自动全屏（安卓）",
+          "ja": "スマホの横向きプレイに対応。横にすると自動で全画面（Android）",
+          "ko": "휴대폰 가로 플레이 지원, 돌리면 자동 전체 화면 (Android)",
+          "es": "Juega con el móvil en horizontal, con pantalla completa automática al girarlo (Android)"
+        }
+      ]
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-27",
