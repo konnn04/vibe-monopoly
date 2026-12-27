@@ -22,9 +22,11 @@ import {
   calculatePlayerNetWorth,
   calculateRent,
   canBuildOnProperty,
+  canSellLand,
+  nextFestivalMultiplier,
   checkGameInvariants,
 } from './economy';
-import { GameSetup, RandomSource } from './types';
+import { GameAction, GameSetup, GameState, RandomSource } from './types';
 import { runDeterministicSimulation } from '../game-bots';
 
 /**
@@ -327,3 +329,57 @@ test('PROPOSE_TRADE and RESPOND_TRADE transfer cash and properties atomically', 
   assert.equal(engine.getState().players[1].money, 1550);
 });
 
+
+test('House rules: festivals, bankrupt land, selling land and skipping the auction', () => {
+  assert.deepEqual([1, 2, 5].map((n) => nextFestivalMultiplier('ADD', n)), [2, 3, 5]);
+  assert.deepEqual([1, 2, 4, 8].map((n) => nextFestivalMultiplier('DOUBLE', n)), [2, 4, 8, 8]);
+  assert.deepEqual([1, 2].map((n) => nextFestivalMultiplier('FIXED', n)), [2, 2]);
+
+  const start = (rules: Partial<GameState['config']['rulesOptions']>) => {
+    const setup = createTestSetup();
+    const state = CLASSIC_RULESET.createInitialState({ ...setup, config: { ...setup.config, rulesOptions: { ...DEFAULT_RULES_OPTIONS, ...rules } } }, VN_PROVINCES_PACK, new SequenceRandomSource([1, 2]));
+    return { ...state, properties: { ...state.properties, 'vnp-halong': { ...state.properties['vnp-halong'], ownerId: 'p1', festivalMultiplier: 3 } } } as GameState;
+  };
+  const run = (state: GameState, action: GameAction) => CLASSIC_RULESET.applyAction(state, VN_PROVINCES_PACK, 'p1', action, new SequenceRandomSource([1, 2]));
+
+  // Bankrupt to another player.
+  for (const bankruptLand of ['CREDITOR', 'FREE'] as const) {
+    const state: GameState = { ...start({ bankruptLand }), phase: 'DEBT', pendingDecision: { type: 'SETTLE_DEBT', playerId: 'p1', creditor: 'p2', amountOwed: 9000, reason: 'RENT' } as never };
+    const res = run(state, { type: 'DECLARE_BANKRUPTCY', commandId: 'b' });
+    assert.ok(res.ok);
+    if (res.ok) {
+      assert.equal(res.transition.state.properties['vnp-halong'].ownerId, bankruptLand === 'FREE' ? null : 'p2');
+      assert.equal(res.transition.state.players[1].money, 3000, 'the cash goes to the creditor either way');
+    }
+  }
+
+  // Selling land: only with the rule on, never under a house, and the loan is taken off.
+  const sell: GameAction = { type: 'SELL_PROPERTY', tileId: 'vnp-halong', commandId: 's' };
+  assert.equal(run(start({}), sell).ok, false);
+  const open = start({ sellLand: true });
+  assert.ok(CLASSIC_RULESET.getLegalActions(open, VN_PROVINCES_PACK, 'p1').includes('SELL_PROPERTY'));
+  const sold = run(open, sell);
+  assert.ok(sold.ok);
+  if (sold.ok) {
+    assert.deepEqual([sold.transition.state.players[0].money, sold.transition.state.properties['vnp-halong'].ownerId, sold.transition.state.properties['vnp-halong'].festivalMultiplier], [1560, null, 1]);
+  }
+  const withHouse = { ...open, properties: { ...open.properties, 'vnp-halong': { ...open.properties['vnp-halong'], houses: 1 } } } as GameState;
+  assert.equal(run(withHouse, sell).ok, false);
+  const pledged = { ...open, properties: { ...open.properties, 'vnp-halong': { ...open.properties['vnp-halong'], isMortgaged: true } } } as GameState;
+  assert.equal(canSellLand(pledged, VN_PROVINCES_PACK, 'p1', 'vnp-halong').refund, 20);
+
+  // No auction: the space stays free and the turn goes on.
+  const setup = createTestSetup();
+  const engine = new GameEngine({ ...setup, config: { ...setup.config, rulesOptions: { ...DEFAULT_RULES_OPTIONS, auctionOnDecline: false } } }, VN_PROVINCES_PACK, CLASSIC_RULESET, new SequenceRandomSource([1, 2]));
+  engine.dispatch('p1', { type: 'ROLL_DICE', commandId: 'n1' });
+  assert.ok(engine.dispatch('p1', { type: 'DECLINE_PROPERTY', tileId: 'vnp-halong', commandId: 'n2' }).ok);
+  assert.deepEqual([engine.getState().phase, engine.getState().properties['vnp-halong'].ownerId], ['END_TURN', null]);
+});
+
+test('Bots play whole matches under changed house rules', () => {
+  for (const rulesetId of ['classic', 'festival']) for (const festivalGrowth of ['FIXED', 'DOUBLE'] as const) for (const seed of [3, 11]) {
+    const res = runDeterministicSimulation({ rulesetId, seed, maxSteps: 1500, rulesOptions: { festivalGrowth, bankruptLand: 'FREE', sellLand: true, auctionOnDecline: false, allowTrading: false, startingMoney: 1000 } });
+    assert.deepEqual(res.invariantCheck.violations, []);
+    assert.equal(res.phase, 'GAME_OVER', `the match ends (${res.stepsExecuted} steps)`);
+  }
+});

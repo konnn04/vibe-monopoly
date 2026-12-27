@@ -5,10 +5,11 @@ import { canFill } from '../game/fullscreen';
 import { settings, Speed } from '../game/settings';
 import { useStore } from '../game/store';
 import { LOCALES, MessageKey } from '../i18n';
-import { calculatePlayerNetWorth, calculateRent, canSellBuildingOnProperty, isOwnableTile } from '../packages/game-core/economy';
+import { calculatePlayerNetWorth, calculateRent, canSellBuildingOnProperty, canSellLand, isOwnableTile } from '../packages/game-core/economy';
 import { RULESET_REGISTRY } from '../packages/game-core/engine';
 import { LocaleCode, PlayerId, TileDefinition, TileId } from '../packages/game-core/types';
 import { Deed, TileChip, TileImage, useTile } from './Stage';
+import { RulesNote } from './Rules';
 import { Select } from './Select';
 import { Theater } from './Theater';
 import { Button, Choice, Icon, PlayerFace, PlayerName, Say, Sheet, useMatch, useT } from './shared';
@@ -19,6 +20,7 @@ const WHY: Record<string, MessageKey> = {
 
 /** Build, sell and mortgage buttons for a tile you own. */
 function Manage({ tileId }: { tileId: TileId }) {
+  const [sure, setSure] = useState(false);
   const { view, session } = useMatch();
   const t = useT();
   const tile = useTile(tileId);
@@ -32,6 +34,7 @@ function Manage({ tileId }: { tileId: TileId }) {
   const build = session.canBuild(tileId);
   const debt = state.phase === 'DEBT';
   const sell = canSellBuildingOnProperty(state, location, selfId, tileId);
+  const land = canSellLand(state, location, selfId, tileId);
   const redeem = Math.ceil(tile.mortgageValue * (1 + state.config.rulesOptions.mortgageInterestRate));
   const group = location.groups.find((g) => g.id === tile.groupId);
   const why = tile.type !== 'PROPERTY' || prop.hasHotel || prop.isMortgaged || debt ? null
@@ -48,7 +51,12 @@ function Manage({ tileId }: { tileId: TileId }) {
         {built && <Button disabled={!sell.allowed} onClick={() => session.act({ type: 'SELL_BUILDING', tileId })}>{t('sellHouse', { amount: t.money(sell.refund) })}</Button>}
         {!built && !prop.isMortgaged && <Button onClick={() => session.act({ type: 'MORTGAGE_PROPERTY', tileId })}>{t('mortgage', { amount: t.money(tile.mortgageValue) })}</Button>}
         {prop.isMortgaged && !debt && <Button look="jade" disabled={me.money < redeem} onClick={() => session.act({ type: 'UNMORTGAGE_PROPERTY', tileId })}>{t('unmortgage', { amount: t.money(redeem) })}</Button>}
+        {legal.includes('SELL_PROPERTY') && land.allowed && !sure && <Button onClick={() => setSure(true)}>{t('sellLand', { amount: t.money(land.refund) })}</Button>}
       </div>
+      {sure && land.allowed && <>
+        <p>{t('sellLandSure')}</p>
+        <div className="row"><Button onClick={() => setSure(false)}>{t('cancel')}</Button><Button look="red" onClick={() => { setSure(false); void session.act({ type: 'SELL_PROPERTY', tileId }); }}>{t('sellLand', { amount: t.money(land.refund) })}</Button></div>
+      </>}
       {why && <p className="hint">{why}</p>}
     </div>
   );
@@ -287,7 +295,7 @@ export function MenuPanel({ onQuit, onRestart }: { onQuit: () => void; onRestart
   return (
     <Sheet title={t(view.mode === 'offline' ? 'paused' : 'settings')} onClose={() => open(null)} wide>
       <Choice label={t('menu')} value={tab} onChange={setTab} options={[{ value: 'settings', label: t('settings') }, { value: 'howTo', label: t('howTo') }]} />
-      {tab === 'settings' ? <SettingsForm /> : <HowTo toKeys={panel?.kind === 'menu' && panel.tab === 'howTo'} />}
+      {tab === 'settings' ? <SettingsForm /> : <><RulesNote rules={view.state.config.rulesOptions} /><HowTo toKeys={panel?.kind === 'menu' && panel.tab === 'howTo'} /></>}
       <div className="row wrap menu-actions">
         <Button look="ghost" onClick={onQuit}><Icon name="home" /> {t(view.mode === 'online' ? 'leaveRoom' : 'quit')}</Button>
         {onRestart && <Button onClick={onRestart}>{t('restart')}</Button>}

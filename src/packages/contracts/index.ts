@@ -20,6 +20,9 @@ export const RulesOptionsPatchSchema = z
     allowTrading: z.boolean().optional(),
     allowMortgage: z.boolean().optional(),
     turnLimit: z.number().int().min(15).max(200).optional(),
+    festivalGrowth: z.enum(['FIXED', 'ADD', 'DOUBLE']).optional(),
+    bankruptLand: z.enum(['CREDITOR', 'FREE']).optional(),
+    sellLand: z.boolean().optional(),
   })
   .strict();
 
@@ -96,6 +99,11 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('SELL_BUILDING'),
+    tileId: z.string().min(1),
+    commandId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('SELL_PROPERTY'),
     tileId: z.string().min(1),
     commandId: z.string().min(1),
   }),

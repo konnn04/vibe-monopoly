@@ -1,5 +1,22 @@
 {
-  "next": [],
+  "next": [
+    {
+      "vi": "Chỉnh luật khi tạo ván: lễ hội cộng dồn, đất của người phá sản, bán đất, bỏ đấu giá, tiền lúc đầu",
+      "en": "House rules: repeat festivals, land of bankrupt players, selling land, no auctions, starting money",
+      "zh": "自定义规则：庆典累加、破产土地、卖地、取消拍卖、起始资金",
+      "ja": "ルール設定：お祭りの重なり、破産者の土地、土地の売却、競売なし、最初の所持金",
+      "ko": "규칙 설정: 축제 누적, 파산한 땅, 땅 팔기, 경매 없음, 시작 자금",
+      "es": "Reglas de la casa: fiestas acumuladas, terrenos de quien quiebra, venta de terrenos, sin subastas, dinero inicial"
+    },
+    {
+      "vi": "Sửa phím tắt không nhận chữ thường khi bật bộ gõ như UniKey",
+      "en": "Shortcuts now work in small letters with typing tools such as UniKey",
+      "zh": "修复使用 UniKey 等输入工具时小写快捷键无效的问题",
+      "ja": "UniKey などの入力ツール使用中も小文字でショートカットが使えるように修正",
+      "ko": "UniKey 같은 입력 도구에서 소문자 단축키가 안 되던 문제 수정",
+      "es": "Los atajos ya funcionan en minúsculas con herramientas como UniKey"
+    }
+  ],
   "releases": [
     {
       "version": "1.4.0",

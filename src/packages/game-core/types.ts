@@ -422,6 +422,7 @@ export type GameAction =
   | { readonly type: 'BUILD_HOUSE'; readonly tileId: TileId; readonly commandId: CommandId }
   | { readonly type: 'BUILD_HOTEL'; readonly tileId: TileId; readonly commandId: CommandId }
   | { readonly type: 'SELL_BUILDING'; readonly tileId: TileId; readonly commandId: CommandId }
+  | { readonly type: 'SELL_PROPERTY'; readonly tileId: TileId; readonly commandId: CommandId }
   | { readonly type: 'MORTGAGE_PROPERTY'; readonly tileId: TileId; readonly commandId: CommandId }
   | { readonly type: 'UNMORTGAGE_PROPERTY'; readonly tileId: TileId; readonly commandId: CommandId }
   | { readonly type: 'PAY_JAIL_BAIL'; readonly commandId: CommandId }
@@ -541,6 +542,12 @@ export type GameDomainEvent =
       readonly hasHotel: boolean;
     }
   | {
+      readonly type: 'PROPERTY_SOLD';
+      readonly playerId: PlayerId;
+      readonly tileId: TileId;
+      readonly refund: MoneyAmount;
+    }
+  | {
       readonly type: 'PROPERTY_MORTGAGE_CHANGED';
       readonly playerId: PlayerId;
       readonly tileId: TileId;
@@ -611,7 +618,16 @@ export interface RulesOptions {
   readonly maxHousesInventory: number;
   readonly maxHotelsInventory: number;
   readonly turnLimit: number;
+  /** What a festival does to a space that already had one: nothing more, one step more, or twice as much. */
+  readonly festivalGrowth: FestivalGrowth;
+  /** Who gets the land of a bankrupt player: the one they owed, or nobody, so that it can be bought again. */
+  readonly bankruptLand: BankruptLand;
+  /** Players may sell land back to the bank; it is then free for anyone to buy. */
+  readonly sellLand: boolean;
 }
+
+export type FestivalGrowth = 'FIXED' | 'ADD' | 'DOUBLE';
+export type BankruptLand = 'CREDITOR' | 'FREE';
 
 export interface GameConfig {
   readonly locationPackId: LocationPackId;

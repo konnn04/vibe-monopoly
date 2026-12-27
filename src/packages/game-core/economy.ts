@@ -9,6 +9,7 @@ import {
   PropertyTile,
   TileDefinition,
   TileId,
+  RulesOptions,
 } from './types';
 
 /**
@@ -361,4 +362,26 @@ export function checkGameInvariants(
     ok: violations.length === 0,
     violations,
   };
+}
+
+/** The rent multiplier after one more festival. `step` is what a single festival gives, normally 2. */
+export function nextFestivalMultiplier(growth: RulesOptions['festivalGrowth'] | undefined, current: number, step = 2): number {
+  const now = Math.max(1, current || 1);
+  if (growth === 'FIXED') return Math.max(now, step);
+  if (growth === 'DOUBLE') return Math.min(8, now * step);
+  return Math.min(5, now + step - 1);
+}
+
+/**
+ * Whether bare land can go back to the bank, and for how much: three quarters of its price, less the loan
+ * if it is mortgaged. More than a mortgage pays, because the land is gone. The rule itself is checked by the engine.
+ */
+export function canSellLand(state: GameState, location: LocationPack, playerId: PlayerId, tileId: TileId): { allowed: boolean; refund: MoneyAmount } {
+  const tile = getTileById(location, tileId);
+  const prop = state.properties[tileId];
+  if (!tile || !isOwnableTile(tile) || !prop || prop.ownerId !== playerId) return { allowed: false, refund: 0 };
+  const built = (id: TileId) => state.properties[id].houses > 0 || state.properties[id].hasHotel;
+  const group = tile.type === 'PROPERTY' && state.config?.rulesetId === 'classic' ? location.groups.find((g) => g.id === tile.groupId)?.tileIds ?? [] : [];
+  if (built(tileId) || group.some(built)) return { allowed: false, refund: 0 };
+  return { allowed: true, refund: Math.max(0, Math.floor(tile.price * 0.75) - (prop.isMortgaged ? tile.mortgageValue : 0)) };
 }

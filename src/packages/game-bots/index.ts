@@ -2,6 +2,7 @@ import {
   calculateRent,
   canBuildOnProperty,
   canSellBuildingOnProperty,
+  canSellLand,
   checkGameInvariants,
   getTileById,
   isOwnableTile,
@@ -254,6 +255,14 @@ export class HeuristicBotPolicy implements BotPolicy {
         }
       }
 
+      // Last resort where the rules allow it: give land up, the cheapest first.
+      if (legalActionTypes.includes('SELL_PROPERTY')) {
+        const land = location.tiles.filter(isOwnableTile)
+          .filter((tile) => canSellLand(fullStateStub, location, self.id, tile.id).refund > 0)
+          .sort((a, b) => a.price - b.price)[0];
+        if (land) return { type: 'SELL_PROPERTY', tileId: land.id, commandId: nextBotCommandId('sell-land') };
+      }
+
       return { type: 'DECLARE_BANKRUPTCY', commandId: nextBotCommandId('bankrupt') };
     }
 
@@ -337,6 +346,7 @@ export function runDeterministicSimulation(options: {
   playerCount?: number;
   maxSteps?: number;
   seed?: number;
+  rulesOptions?: Partial<GameConfig['rulesOptions']>;
 }): SimulationSummary {
   const location = LOCATION_PACK_REGISTRY[options.locationPackId ?? 'vn_provinces'] ?? LOCATION_PACK_REGISTRY.vn_provinces;
   const ruleset = RULESET_REGISTRY[options.rulesetId ?? 'classic'] ?? RULESET_REGISTRY.classic;
@@ -353,6 +363,7 @@ export function runDeterministicSimulation(options: {
     rulesOptions: {
       ...DEFAULT_RULES_OPTIONS,
       turnLimit: 50,
+      ...options.rulesOptions,
     },
   };
 

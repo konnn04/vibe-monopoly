@@ -678,6 +678,13 @@ export class GameSession {
         return;
       }
 
+      case 'PROPERTY_SOLD':
+        this.patchProperty(e.tileId, { ownerId: null, isMortgaged: false, festivalMultiplier: 1 });
+        void play('coin-in');
+        this.note(say('nLandSold', e.playerId, { tile: { t: e.tileId } }));
+        await this.wait(PACE.mortgage);
+        return;
+
       case 'PROPERTY_MORTGAGE_CHANGED':
         this.patchProperty(e.tileId, { isMortgaged: e.isMortgaged });
         void play(e.isMortgaged ? 'coin-in' : 'coin-out');
@@ -778,7 +785,7 @@ export class GameSession {
         void play('bankrupt');
         this.board?.storm('storm', PACE.bankrupt / 1000 + 5);
         this.stage({ kind: 'bankrupt', playerId: e.playerId });
-        this.note(say('nBankrupt', e.playerId));
+        this.note(say(Object.entries(this.view.get().state.properties).some(([id, p]) => p.ownerId === e.playerId && next.properties[id].ownerId === null) ? 'nBankruptFree' : 'nBankrupt', e.playerId));
         this.patch((s) => ({ ...s, properties: next.properties, pendingDecision: null }));
         this.react(e.playerId, 'cry', PACE.bankrupt);
         this.patchPlayer(e.playerId, { money: 0, inJail: false });

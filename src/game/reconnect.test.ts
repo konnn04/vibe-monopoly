@@ -33,11 +33,11 @@ class Client {
 const player = (c: Client, id: string) => c.state.players.find((p: any) => p.id === id);
 const seatOf = (c: Client, id: string) => c.room.seats.find((s: any) => s.playerId === id);
 
-async function room() {
+async function room(rulesOptions: object = {}) {
   const host = await new Client().connect(), guest = await new Client().connect();
   const made = await host.ask('room:create', {
     playerName: 'A', tokenId: 'look-000000000000000000', locationPackId: 'vn_provinces', rulesetId: 'classic',
-    boardSkinId: 'diamond_isometric', playerCount: 2, botCount: 1, language: 'vi',
+    boardSkinId: 'diamond_isometric', playerCount: 2, botCount: 1, language: 'vi', rulesOptions,
   });
   assert.ok(made.ok, JSON.stringify(made));
   const joined = await guest.ask('room:join', { playerName: 'B', tokenId: 'look-111111111111111111', roomCode: made.room.code });
@@ -52,6 +52,18 @@ const back = async (code: string, seatToken: string) => {
 
 try {
   await once(server.stdout!, 'data');
+
+  {
+    const house = { festivalGrowth: 'DOUBLE', bankruptLand: 'FREE', sellLand: true, auctionOnDecline: false, allowTrading: false, startingMoney: 3000, passGoSalary: 100 };
+    const r = await room(house);
+    const has = (rules: any) => Object.fromEntries(Object.keys(house).map((k) => [k, rules[k]]));
+    assert.deepEqual(has(r.guest.room.config.rulesOptions), house);
+    await r.host.ask('room:start', { roomCode: r.code });
+    await sleep(200);
+    assert.deepEqual(has(r.guest.state.config.rulesOptions), house);
+    assert.equal(player(r.guest, r.b.playerId).money, 3000);
+    console.log('  ok  house rules reach everyone in the room');
+  }
 
   {
     const r = await room();

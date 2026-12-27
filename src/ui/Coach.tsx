@@ -50,7 +50,7 @@ export function hintsFor(view: ViewModel, t: Pick<Translator, 'text' | 'money'>,
     if (ready) out.push({ id: 'build', key: 'hintBuild', params: { tile: t.text(ready.name) } });
     for (const g of groups) {
       const missing = g.tileIds.filter((id) => owner(id) !== selfId);
-      if (g.tileIds.length > 1 && missing.length === 1 && owner(missing[0])) out.push({ id: `trade-${g.id}`, key: 'hintTrade', params: { tile: t.text(getTileById(location, missing[0])!.name), name: name(owner(missing[0])) } });
+      if (state.config.rulesOptions.allowTrading && g.tileIds.length > 1 && missing.length === 1 && owner(missing[0])) out.push({ id: `trade-${g.id}`, key: 'hintTrade', params: { tile: t.text(getTileById(location, missing[0])!.name), name: name(owner(missing[0])) } });
     }
     const need = setsToWin(state);
     const rival = need && state.players.find((p) => p.id !== selfId && fullSets(state, location, p.id).length === need - 1);

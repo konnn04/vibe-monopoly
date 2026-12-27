@@ -3,6 +3,8 @@ import {
   calculateRent,
   canBuildOnProperty,
   canSellBuildingOnProperty,
+  canSellLand,
+  nextFestivalMultiplier,
   fullSets,
   getTileById,
   isOwnableTile,
@@ -53,6 +55,9 @@ export const DEFAULT_RULES_OPTIONS: RulesOptions = {
   maxHousesInventory: 32,
   maxHotelsInventory: 12,
   turnLimit: 80,
+  festivalGrowth: 'ADD',
+  bankruptLand: 'CREDITOR',
+  sellLand: false,
 };
 
 function makeError(code: DomainErrorCode, vi: string, en: string): ActionResult {
@@ -389,6 +394,8 @@ function resolveLandingTile(
     case 'FESTIVAL_EVENT': {
       const ownedTileIds = Object.values(state.properties)
         .filter((p) => p.ownerId === playerId && !p.isMortgaged)
+        // Where festivals do not add up, a second one on the same space would do nothing.
+        .filter((p) => state.config.rulesOptions.festivalGrowth !== 'FIXED' || (p.festivalMultiplier || 1) < 2)
         .map((p) => p.tileId);
 
       if (ownedTileIds.length === 0) {
@@ -558,7 +565,7 @@ function applyCardEffect(
       });
       const boosted = updateProperty(state, targetTileId, (prop) => ({
         ...prop,
-        festivalMultiplier: Math.min(5, (prop.festivalMultiplier || 1) + effect.multiplier - 1),
+        festivalMultiplier: nextFestivalMultiplier(state.config.rulesOptions.festivalGrowth, prop.festivalMultiplier, effect.multiplier),
       }));
       return { ...boosted, phase: 'END_TURN', pendingDecision: null };
     }
@@ -668,7 +675,7 @@ function executeBankruptcy(
     returnedHouses += prop.houses;
     if (prop.hasHotel) returnedHotels += 1;
 
-    if (creditor === 'BANK') {
+    if (creditor === 'BANK' || current.config.rulesOptions.bankruptLand === 'FREE') {
       updatedProps[tileId] = {
         ...prop,
         ownerId: null,
@@ -1050,6 +1057,9 @@ export class BaseComposableRuleset implements Ruleset {
               if (!actions.includes('SELL_BUILDING')) actions.unshift('SELL_BUILDING');
             }
           }
+          if (state.config.rulesOptions.sellLand && !actions.includes('SELL_PROPERTY') && canSellLand(state, location, actorId, tile.id).allowed) {
+            actions.unshift('SELL_PROPERTY');
+          }
           if (isOwnableTile(tile) && state.config.rulesOptions.allowMortgage) {
             const prop = state.properties[tile.id];
             if (prop && prop.ownerId === actorId && !prop.isMortgaged && prop.houses === 0 && !prop.hasHotel) {
@@ -1097,6 +1107,10 @@ export class BaseComposableRuleset implements Ruleset {
         ) {
           actions.push('SELL_BUILDING');
         }
+      }
+
+      if (state.config.rulesOptions.sellLand && !actions.includes('SELL_PROPERTY') && canSellLand(state, location, player.id, tile.id).allowed) {
+        actions.push('SELL_PROPERTY');
       }
 
       if (state.config.rulesOptions.allowMortgage) {
@@ -1571,7 +1585,7 @@ export class BaseComposableRuleset implements Ruleset {
           return makeError('ILLEGAL_ACTION', 'Thành phố lễ hội không hợp lệ.', 'Invalid festival city selection.');
         }
         const currentMult = nextState.properties[action.tileId]?.festivalMultiplier ?? 1;
-        const newMult = Math.min(5, currentMult + 1);
+        const newMult = nextFestivalMultiplier(nextState.config.rulesOptions.festivalGrowth, currentMult);
         nextState = updateProperty(nextState, action.tileId, (prop) => ({
           ...prop,
           festivalMultiplier: newMult,
@@ -1763,6 +1777,22 @@ export class BaseComposableRuleset implements Ruleset {
             hasHotel: false,
           });
         }
+        break;
+      }
+
+      case 'SELL_PROPERTY': {
+        const sale = canSellLand(nextState, location, actorId, action.tileId);
+        if (!nextState.config.rulesOptions.sellLand || !sale.allowed) {
+          return makeError('ILLEGAL_ACTION', 'Không thể bán ô đất này.', 'Cannot sell this land.');
+        }
+        if (sale.refund > 0) nextState = moveMoney(events, nextState, 'BANK', actorId, sale.refund, `SELL_PROPERTY:${action.tileId}`);
+        nextState = updateProperty(nextState, action.tileId, (p) => ({
+          ...p,
+          ownerId: null,
+          isMortgaged: false,
+          festivalMultiplier: 1,
+        }));
+        events.push({ type: 'PROPERTY_SOLD', playerId: actorId, tileId: action.tileId, refund: sale.refund });
         break;
       }
 

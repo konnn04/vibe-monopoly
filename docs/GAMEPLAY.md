@@ -45,6 +45,19 @@ Passing the start pays 200. Everyone starts with 1,500.
 
 On both, the festival space raises a property's rent by one step each time, up to 5×.
 
+### House rules
+
+"House rules" on the setup screen changes these for the next match, alone or online. Everyone at the table sees the changed ones in the room and under How to play.
+
+| Rule | Usual | Other choices |
+| --- | --- | --- |
+| Repeat festivals on one space | Add up (×2, ×3 … ×5) | Don't add up (×2 at most), or keep doubling (×2, ×4, ×8) |
+| Land of a bankrupt player | Goes to the player they owed; free if they owed the bank | Always free to buy again |
+| Auction when someone doesn't buy | On | Off: the space stays free |
+| Selling land to the bank | Off | On: 75% of the price, less any mortgage; anyone can then buy it |
+| Trading | On | Off |
+| Starting money, pay at Start | 1500, 200 | 1000 to 3000, 100 to 400 |
+
 ## Maps
 
 | Map | Spaces |

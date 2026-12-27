@@ -6,6 +6,7 @@ import { SEAT_COLORS } from '../game/colors';
 import { discord, inDiscord, inviteFriends, startDiscord } from '../game/discord';
 import { event, holidayMusic, packOpen, useHoliday } from '../game/events';
 import { createRoom, enterTable, forgetSeat, joinRoom, leaveRoom, online, resume, roomAction, savedSeat, watchTable } from '../game/online';
+import { changedRules, HouseRules, houseOf } from '../game/rules';
 import { settings } from '../game/settings';
 import { useStore } from '../game/store';
 import { MessageKey } from '../i18n';
@@ -19,6 +20,7 @@ import { BoardView } from './BoardView';
 import { MapArt, MapPicker } from './MapPicker';
 import { HowTo, LanguagePicker, SettingsForm, Toggle } from './Panels';
 import { PhotoEditor } from './PhotoEditor';
+import { RulesNote, RulesSheet } from './Rules';
 import { Select } from './Select';
 import { Button, Choice, Face, Icon, Sheet, tokenImage, useT } from './shared';
 import { Model } from './Theater';
@@ -34,6 +36,7 @@ export interface Setup {
   difficulty: BotDifficulty;
   rounds: 20 | 35 | 80;
   skin: 'diamond_isometric' | 'classic_square' | 'festival_night';
+  house: HouseRules;
 }
 
 const KEY = 'typhu:setup:v2';
@@ -45,9 +48,10 @@ function withMap(s: Setup, pack: string): Setup {
 }
 
 export function loadSetup(): Setup {
-  const base: Setup = { name: '', tokenId: encodeLook(FIRST_LOOK), usePhoto: false, players: 4, pack: 'vn_provinces', rules: 'festival', difficulty: 'NORMAL', rounds: 20, skin: 'diamond_isometric' };
+  const base: Setup = { name: '', tokenId: encodeLook(FIRST_LOOK), usePhoto: false, players: 4, pack: 'vn_provinces', rules: 'festival', difficulty: 'NORMAL', rounds: 20, skin: 'diamond_isometric', house: houseOf(undefined) };
   try {
     const saved = { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    saved.house = houseOf(saved.house);
     if (!saved.tokenId.startsWith('look-')) saved.tokenId = base.tokenId;
     // An event map from a holiday that is over falls back to the usual one.
     return LOCATION_PACK_REGISTRY[saved.pack] && packOpen(saved.pack) ? saved : withMap(saved, base.pack);
@@ -62,7 +66,7 @@ export function buildMatch(s: Setup, language: LocaleCode, photo: string | null)
   return {
     config: {
       locationPackId: s.pack, rulesetId: s.rules, boardSkinId: s.skin, playerCount: s.players, language,
-      rulesOptions: { ...DEFAULT_RULES_OPTIONS, turnLimit: s.rounds },
+      rulesOptions: { ...DEFAULT_RULES_OPTIONS, ...s.house, turnLimit: s.rounds },
     },
     players: Array.from({ length: s.players }, (_, i) =>
       i === 0
@@ -108,6 +112,7 @@ function Lobby() {
           </li>
         ))}
       </ul>
+      <RulesNote rules={room.config.rulesOptions} />
       <ErrorLine />
       <div className="row">
         <Button look="ghost" onClick={() => void leaveRoom()}>{t('leaveRoom')}</Button>
@@ -154,7 +159,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const [setup, setSetup] = useState(loadSetup);
   const [photo, setPhoto] = useState<string | null>(null);
   const [tab, setTab] = useState<'solo' | 'online'>(room || inDiscord ? 'online' : 'solo');
-  const [sheet, setSheet] = useState<'wardrobe' | 'map' | 'photo' | 'settings' | 'howTo' | null>(null);
+  const [sheet, setSheet] = useState<'wardrobe' | 'map' | 'photo' | 'settings' | 'howTo' | 'rules' | null>(null);
   const [code, setCode] = useState('');
   const [old, setOld] = useState(() => (inDiscord ? null : savedSeat()));
   const dc = useStore(discord);
@@ -193,14 +198,14 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const preview = useMemo<GameState>(() => {
     const m = buildMatch({ ...setup, pack: packId, skin: skin as Setup['skin'] }, language, photo);
     return CLASSIC_RULESET.createInitialState({ roomCode: '', config: m.config, players: m.players, initialSeed: 1 }, location, new SeededRandomSource(1));
-  }, [packId, skin, setup.players, setup.tokenId]);
+  }, [packId, skin, setup.players, setup.tokenId, setup.house]);
 
   const who = () => {
     const p = buildMatch(setup, language, photo).players[0];
     return { playerName: dc.name || p.name, tokenId: p.tokenId, avatarDataUrl: p.avatarDataUrl };
   };
   const openRoom = () => {
-    const options = { locationPackId: setup.pack, rulesetId: setup.rules, boardSkinId: setup.skin, playerCount: setup.players, language, rulesOptions: { turnLimit: setup.rounds } };
+    const options = { locationPackId: setup.pack, rulesetId: setup.rules, boardSkinId: setup.skin, playerCount: setup.players, language, rulesOptions: { ...setup.house, turnLimit: setup.rounds } };
     void (dc.ticket ? enterTable(who(), options) : createRoom(who(), options));
   };
   /** Inside Discord a room only makes sense once signed in, and not while the channel's match is on. */
@@ -208,6 +213,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const background = imageUrl('ui/title-background');
   const logo = imageUrl('ui/logo');
   const bots = tab === 'solo';
+  const changed = changedRules(setup.house).length;
   const options = (
     <div className="options">
       <EventNote pack={setup.pack} onPick={pickMap} />
@@ -226,6 +232,11 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
         options={[{ value: 'festival', label: t('modeFestival'), note: t('modeFestivalHint') }, { value: 'classic', label: t('modeClassic'), note: t('modeClassicHint') }]} />
       <Select label={t('theme')} icon={<Icon name="sun" />} value={setup.skin} onChange={(s) => change({ skin: s })}
         options={[{ value: 'diamond_isometric', label: t('themeDay') }, { value: 'festival_night', label: t('themeNight') }, { value: 'classic_square', label: t('themeSquare') }]} />
+      <button type="button" className={`map-button rules-button ${bots ? "half" : ""}`} onClick={() => { void play('ui-click'); setSheet('rules'); }} aria-haspopup="dialog">
+        <Icon name="gear" />
+        <span className="select-text"><small>{t('houseRules')}</small><b>{changed ? t('rulesChanged', { n: changed }) : t('rulesUsual')}</b></span>
+        <Icon name="down" />
+      </button>
     </div>
   );
 
@@ -282,6 +293,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
         onSave={(tokenId, usePhoto) => { void play('buy', 1.1, 0.7); change({ tokenId, usePhoto }); setSheet(null); }}
         onPhoto={(tokenId) => { change({ tokenId }); setSheet('photo'); }} />}
       {sheet === 'map' && <MapPicker value={setup.pack} onClose={() => setSheet(null)} onPick={(pack) => { void play('ui-click'); pickMap(pack); setSheet(null); }} />}
+      {sheet === 'rules' && <RulesSheet value={setup.house} onChange={(house) => change({ house })} onClose={() => setSheet(null)} />}
       {sheet === 'photo' && <PhotoEditor onClose={() => setSheet(null)} onSave={(url) => { setPhoto(url); void saveCustomAvatarDataUrl('user_custom_avatar', url); change({ usePhoto: true }); setSheet(null); }} />}
       {sheet === 'settings' && <Sheet title={t('settings')} onClose={() => setSheet(null)}><SettingsForm /></Sheet>}
       {sheet === 'howTo' && <Sheet title={t('howTo')} onClose={() => setSheet(null)} wide><HowTo /></Sheet>}
