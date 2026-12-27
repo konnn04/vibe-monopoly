@@ -80,4 +80,6 @@ export interface BoardApi {
   target(tileIndex: number | null): void;
   pulse(tileIndex: number, color: string): void;
   burst(tileIndex: number | null, colors: readonly string[]): void;
+  /** Bad weather around the board for a few seconds. */
+  storm(kind: 'rain' | 'storm', seconds: number): void;
 }

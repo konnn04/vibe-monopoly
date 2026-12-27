@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { setMusic } from '../game/audio';
+import { holidayMusic, useHoliday } from '../game/events';
 import { playerColor } from '../game/colors';
 import { online } from '../game/online';
 import { currentActor, GameSession } from '../game/session';
@@ -287,7 +288,8 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     session.setPaused(next?.kind === 'menu');
   }, [session]);
 
-  useEffect(() => { setMusic('bgm-game'); }, []);
+  const holiday = useHoliday(view.state.config.locationPackId);
+  useEffect(() => { setMusic(holidayMusic(holiday) ?? 'bgm-game'); }, [holiday]);
 
   // Tiles the player may choose right now (festival or flight).
   const d = view.idle && !view.paused && state.pendingDecision?.playerId === view.selfId ? state.pendingDecision : null;

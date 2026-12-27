@@ -586,6 +586,7 @@ export class GameSession {
               : say('nJailTile', e.playerId, { tile: { t: location.tiles[from].id } });
         this.note(message, { step: 2 });
         void play('jail');
+        this.board?.storm('rain', 7);
         if (from !== to) {
           this.stage(null);
           this.react(e.playerId, 'shock', 700);
@@ -738,6 +739,7 @@ export class GameSession {
 
       case 'PLAYER_BANKRUPT':
         void play('bankrupt');
+        this.board?.storm('storm', PACE.bankrupt / 1000 + 5);
         this.stage({ kind: 'bankrupt', playerId: e.playerId });
         this.note(say('nBankrupt', e.playerId));
         this.patch((s) => ({ ...s, properties: next.properties, pendingDecision: null }));

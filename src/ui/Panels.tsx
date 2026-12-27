@@ -208,9 +208,28 @@ export function LanguagePicker() {
   );
 }
 
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="toggle"><span>{label}</span><input type="checkbox" role="switch" checked={value} onChange={(e) => onChange(e.target.checked)} /></label>
+  );
+}
+
+/** Who made what. Full sources are in public/assets/audio/CREDITS.md. */
+function Credits() {
+  const t = useT();
+  const rows: [MessageKey, string][] = [
+    ['creditGame', 'Thanh Trieu Nguyen'],
+    ['creditCode', 'Claude (Anthropic)'],
+    ['creditMusic', 'Suno'],
+    ['creditSounds', 'Kenney, Aerny, Breviceps, cabled_mess, deleted_user_3277771, disman, Halgrimm, LegitCheese, migoreng1, qubodup, SoundsAreGr8, Walking.With.Microphones (CC0)'],
+    ['creditFonts', 'Baloo 2, Be Vietnam Pro'],
+  ];
+  return (
+    <details className="credits">
+      <summary>{t('credits')}</summary>
+      <dl>{rows.map(([k, who]) => <div key={k}><dt>{t(k)}</dt><dd>{who}</dd></div>)}</dl>
+      <p>{t('creditAi')}</p>
+    </details>
   );
 }
 
@@ -231,7 +250,10 @@ export function SettingsForm() {
       <Toggle label={t('followCam')} value={s.followCam} onChange={(followCam) => settings.set({ followCam })} />
       <Toggle label={t('autoEndSetting')} value={s.autoEnd} onChange={(autoEnd) => settings.set({ autoEnd })} />
       <Toggle label={t('reduceMotion')} value={s.reduceMotion} onChange={(reduceMotion) => settings.set({ reduceMotion })} />
+      <Toggle label={t('holidays')} value={s.holidays} onChange={(holidays) => settings.set({ holidays })} />
+      <Toggle label={t('weather')} value={s.weather} onChange={(weather) => settings.set({ weather })} />
       <Toggle label={t('lowGraphics')} value={s.lowGraphics} onChange={(lowGraphics) => settings.set({ lowGraphics })} />
+      <Credits />
     </div>
   );
 }

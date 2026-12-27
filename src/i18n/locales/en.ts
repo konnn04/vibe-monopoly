@@ -110,4 +110,7 @@ export const en: Messages = {
   mapGroups: '{n} colour groups',
   bankruptNote: 'Lost everything',
   debtNote: 'Must raise {amount}',
+  credits: 'Credits', creditGame: 'Concept, production', creditCode: 'Code, artwork', creditMusic: 'Music', creditSounds: 'Sounds', creditFonts: 'Fonts', creditAi: 'This game was made together with AI.',
+  weather: 'Wind, rain and storms around the board',
+  holidays: 'Holiday decoration and effects', eventBadge: 'Event', eventUntil: 'Special map, open until {date}', eventPick: 'Use this map', eventPicked: 'Selected',
 };

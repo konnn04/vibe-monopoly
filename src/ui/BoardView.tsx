@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useHoliday } from '../game/events';
 import { settings } from '../game/settings';
 import { useStore } from '../game/store';
 import { GameState, LocationPack } from '../packages/game-core/types';
@@ -31,8 +32,9 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
   const [failed, setFailed] = useState(false);
   const t = useT();
   const s = useStore(settings);
-  const latest = useRef({ insets, t, s });
-  latest.current = { insets, t, s };
+  const holiday = useHoliday(location.id);
+  const latest = useRef({ insets, t, s, holiday });
+  latest.current = { insets, t, s, holiday };
 
   useEffect(() => {
     let alive = true;
@@ -47,6 +49,8 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
         const { insets: i, s: o } = latest.current;
         board.setLabels(labelsFor(latest.current.t));
         board.setOptions({ follow: o.followCam, low: o.lowGraphics, calm: o.reduceMotion });
+        board.setHoliday(latest.current.holiday);
+        board.setWeather(o.weather);
         board.sync(state);
         state.players.forEach((p) => board.wear(p.id, p.tokenId));
         board.setInsets(i);
@@ -73,6 +77,8 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
 
   useEffect(() => scene.current?.setLabels(labelsFor(t)), [s.language]);
   useEffect(() => scene.current?.setOptions({ follow: s.followCam, low: s.lowGraphics, calm: s.reduceMotion }), [s.followCam, s.lowGraphics, s.reduceMotion]);
+  useEffect(() => scene.current?.setHoliday(holiday), [holiday]);
+  useEffect(() => scene.current?.setWeather(s.weather), [s.weather]);
   useEffect(() => scene.current?.setInsets(insets), [insets.top, insets.right, insets.bottom, insets.left]);
 
   const looks = state.players.map((p) => p.tokenId).join();

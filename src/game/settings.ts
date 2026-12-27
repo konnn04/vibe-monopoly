@@ -15,6 +15,10 @@ export interface Settings {
   autoEnd: boolean;
   lowGraphics: boolean;
   reduceMotion: boolean;
+  /** Decoration and effects while a holiday event is on, or on an event map. */
+  holidays: boolean;
+  /** Wind, rain and storms around the board. */
+  weather: boolean;
 }
 
 const KEY = 'typhu:settings:v2';
@@ -34,6 +38,8 @@ function load(): Settings {
     autoEnd: true,
     lowGraphics: false,
     reduceMotion: false,
+    holidays: true,
+    weather: true,
   };
   if (typeof window === 'undefined') return defaults;
   defaults.language = detectLocale();

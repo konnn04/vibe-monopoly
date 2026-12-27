@@ -55,9 +55,29 @@ On both, the festival space raises a property's rent by one step each time, up t
 | Famous Seas & Bays | 24 |
 | World Paradise Islands | 24 |
 
+## Holiday events
+
+An event opens by itself for five days, going by the date in Vietnam. Its map appears first in the map list and is never forced on anyone.
+
+| Event | Days | Around the board |
+| --- | --- | --- |
+| Christmas | 23 to 27 December | Snow that settles and can be ploughed with the pointer, Santa's sleigh |
+| New Year | 31 December to 4 January | Fireworks, balloons, night scene |
+| Tet | Lunar New Year's Eve to the 4th day | Blossom petals, firecrackers, red envelopes, fireworks |
+| Hung Kings' Festival | Two days either side of the 10th of the 3rd lunar month | Bronze drum, festival flags, falling leaves |
+| Reunification and Labour Day | 29 April to 3 May | Flags, confetti, fireworks |
+| National Day | 31 August to 4 September | Flags, fireworks |
+| Mid-Autumn | Two days either side of the 15th of the 8th lunar month | Star lanterns, sky lanterns, night scene |
+
+Lunar dates follow the Vietnamese calendar. If two events overlap, the holiday nearest to today wins. Players can turn decoration, effects and holiday music off on the title screen or in the settings.
+
+## Weather
+
+Wind, rain and the odd storm pass around the board. Being sent to the island brings rain, and a bankruptcy brings a thunderstorm (heavy snow at Christmas). It never changes the rules, and can be turned off in the settings.
+
 ## Match options
 
 - **Length:** 20, 35 or 80 rounds.
 - **Board style:** daytime, festival night or classic square.
 - **Bots:** easy, normal or hard. Bots fill every seat a person does not take.
-- **Settings:** animation speed, music and sound volume, camera follow, simpler graphics, reduced motion.
+- **Settings:** animation speed, music and sound volume, camera follow, holiday decoration, weather, simpler graphics, reduced motion.

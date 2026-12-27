@@ -14,6 +14,7 @@ Use pnpm, because `pnpm-lock.yaml` is the only lock file in the repository.
 | `pnpm typecheck` | Types |
 | `pnpm test` | Everything below |
 | `pnpm test:core` | Rules, and simulated matches between bots |
+| `pnpm exec tsx src/packages/game-content/holidays.test.ts` | Lunar dates, event days, event maps |
 | `pnpm exec tsx src/game/game.test.ts` | On-screen events, translations |
 | `pnpm exec tsx src/game/reconnect.test.ts` | Dropping out and returning, against a real server |
 | `pnpm exec tsx src/server/discord.test.ts` | Discord sign-in and shared rooms, against a stand-in for Discord |
@@ -37,6 +38,10 @@ The tests fail if a text or a placeholder is missing.
 ## Add a map
 
 Add a location pack to `src/packages/game-content/index.ts` and to `LOCATION_PACK_REGISTRY` in the same file. Copy an existing pack with the board size you want. `pnpm test:core` checks the built-in packs; add yours to its list.
+
+## Add or preview a holiday event
+
+Dates, maps and names are in `src/packages/game-content/holidays.ts`; models and effects are in `src/three/holiday.ts`; music is chosen in `src/game/events.ts`. While running `pnpm dev`, add a date to the address to see another day, such as `http://localhost:3000/?date=2027-02-06` for Tet. This is ignored in production.
 
 ## Change a rule
 

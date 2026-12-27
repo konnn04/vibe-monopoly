@@ -48,6 +48,20 @@ These can stay empty: the game draws its own.
 | `corner_island` | Corner: island | 🔹 Default | `corner_island.svg` (1 KB) |
 | `corner_festival` | Corner: festival | 🔹 Default | `corner_festival.svg` (5 KB) |
 | `corner_airport` | Corner: airport | 🔹 Default | `corner_airport.svg` (1 KB) |
+| `ev_gift` | Holiday events. Gifts: Christmas market, toy workshop | 🔹 Default | `ev_gift.svg` (1 KB) |
+| `ev_house` | Holiday events. Snowy house: Santa, gingerbread, reindeer farm | 🔹 Default | `ev_house.svg` (1 KB) |
+| `ev_snowman` | Holiday events. Snowman: ice rink, snowman village | 🔹 Default | `ev_snowman.svg` (1 KB) |
+| `ev_tree` | Holiday events. Christmas tree: giant tree, street of lights | 🔹 Default | `ev_tree.svg` (1 KB) |
+| `ev_church` | Holiday events. Church: Notre-Dame, Hanoi Cathedral, Phat Diem | 🔹 Default | `ev_church.svg` (1 KB) |
+| `ev_firework` | Holiday events. Fireworks | 🔹 Default | `ev_firework.svg` (5 KB) |
+| `ev_clock` | Holiday events. Clock tower: London, New York | 🔹 Default | `ev_clock.svg` (1 KB) |
+| `ev_blossom` | Holiday events. Peach and apricot blossom: Tet flower markets | 🔹 Default | `ev_blossom.svg` (2 KB) |
+| `ev_banhchung` | Holiday events. Square sticky-rice cakes | 🔹 Default | `ev_banhchung.svg` (1 KB) |
+| `ev_envelope` | Holiday events. Red envelopes: Tet market | 🔹 Default | `ev_envelope.svg` (1 KB) |
+| `ev_mooncake` | Holiday events. Mooncakes | 🔹 Default | `ev_mooncake.svg` (1 KB) |
+| `ev_drum` | Holiday events. Drum: lion dance, parade, bronze drum | 🔹 Default | `ev_drum.svg` (1 KB) |
+| `ev_flag` | Holiday events. National flag: Lung Cu, Hanoi flag tower | 🔹 Default | `ev_flag.svg` (1 KB) |
+| `ev_lantern` | Holiday events. Star lantern: Mid-Autumn | 🔹 Default | `ev_lantern.svg` (1 KB) |
 <!-- /auto:tiles -->
 
 ## `cards/`: pictures on cards, 256×256 or larger

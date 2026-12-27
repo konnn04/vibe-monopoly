@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { imageUrl } from '../game/assets';
 import { play } from '../game/audio';
+import { openPacks } from '../game/events';
 import { LOCATION_PACK_REGISTRY } from '../packages/game-content';
+import { holidayOfPack } from '../packages/game-content/holidays';
 import { LocationPack } from '../packages/game-core/types';
 import { createLayout } from '../three/layout';
 import { Button, Sheet, useT } from './shared';
@@ -30,7 +32,7 @@ export function MapArt({ pack }: { pack: LocationPack }) {
 export function MapPicker({ value, onPick, onClose }: { value: string; onPick: (id: string) => void; onClose: () => void }) {
   const t = useT();
   const [id, setId] = useState(value);
-  const packs = Object.values(LOCATION_PACK_REGISTRY);
+  const packs = openPacks();
   const pack = LOCATION_PACK_REGISTRY[id];
   const sights = [...new Set(pack.tiles.filter((x) => x.type === 'PROPERTY').map((x) => x.visualKey))].slice(0, 6);
   return (
@@ -38,7 +40,7 @@ export function MapPicker({ value, onPick, onClose }: { value: string; onPick: (
       <div className="map-list" role="radiogroup" aria-label={t('map')}>
         {packs.map((p) => (
           <button key={p.id} type="button" role="radio" aria-checked={p.id === id} className={p.id === id ? 'on' : ''} onClick={() => { void play('ui-click'); setId(p.id); }} onDoubleClick={() => onPick(p.id)}>
-            <MapArt pack={p} /><b>{t.text(p.title)}</b><small>{t('tilesCount', { n: p.tiles.length })}</small>
+            {holidayOfPack(p.id) && <em>{t('eventBadge')}</em>}<MapArt pack={p} /><b>{t.text(p.title)}</b><small>{t('tilesCount', { n: p.tiles.length })}</small>
           </button>
         ))}
       </div>

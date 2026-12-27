@@ -19,7 +19,7 @@
     "assets:restore": "tsx scripts/generate-default-art.ts && tsx scripts/generate-default-audio.ts && tsx scripts/sync-assets.ts",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/packages/game-core/engine.test.ts && tsx src/game/game.test.ts && tsx src/game/reconnect.test.ts && tsx src/server/discord.test.ts",
+    "test": "tsx src/packages/game-core/engine.test.ts && tsx src/packages/game-content/holidays.test.ts && tsx src/game/game.test.ts && tsx src/game/reconnect.test.ts && tsx src/server/discord.test.ts",
     "test:core": "tsx src/packages/game-core/engine.test.ts"
   },
   "dependencies": {

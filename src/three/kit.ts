@@ -12,6 +12,8 @@ interface Place {
 export class Kit {
   private parts: THREE.BufferGeometry[] = [];
   private readonly stack: THREE.Matrix4[] = [new THREE.Matrix4()];
+  /** Extra turn for every outermost group. */
+  facing = 0;
 
   add(geometry: THREE.BufferGeometry, color: string, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1 }: Place = {}): this {
     const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -48,7 +50,7 @@ export class Kit {
   group(at: Vec, turn: number, scale: number, fn: (k: this) => void): this {
     const m = new THREE.Matrix4().compose(
       new THREE.Vector3(...at),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, 0)),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.stack.length === 1 ? turn + this.facing : turn, 0)),
       new THREE.Vector3(scale, scale, scale)
     );
     this.stack.push(this.stack[this.stack.length - 1].clone().multiply(m));

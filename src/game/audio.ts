@@ -55,7 +55,8 @@ function applyVolumes(): void {
 
 function startMusic(): void {
   if (!music || !wantedTrack || !ctx || muted || settings.get().music === 0) return;
-  const url = audioUrl(wantedTrack);
+  // Any empty music slot falls back to the match music.
+  const url = audioUrl(wantedTrack) ?? audioUrl('bgm-game');
   if (!url) return;
   if (!music.src.endsWith(url)) music.src = url;
   if (music.paused) void music.play().catch(() => undefined);

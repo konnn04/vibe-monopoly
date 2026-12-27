@@ -1,3 +1,4 @@
+import { createHolidayPacks } from './holidays';
 import {
   BoardLayoutDefinition,
   BoardNode,
@@ -1540,6 +1541,8 @@ export const LOCATION_PACK_REGISTRY: Readonly<Record<string, LocationPack>> = {
   international: INTERNATIONAL_PACK,
   famous_seas: FAMOUS_SEAS_PACK,
   world_islands: WORLD_ISLANDS_PACK,
+  // Shown to players only while the holiday is on; see holidays.ts.
+  ...createHolidayPacks(VN_PROVINCES_PACK),
 };
 
 // ============================================================================

@@ -290,6 +290,9 @@ export const vi = {
   mapGroups: '{n} nhóm màu',
   bankruptNote: 'Mất hết tài sản',
   debtNote: 'Cần xoay {amount}',
+  credits: 'Ghi công', creditGame: 'Ý tưởng, sản xuất', creditCode: 'Lập trình, hình ảnh', creditMusic: 'Nhạc nền', creditSounds: 'Âm thanh', creditFonts: 'Phông chữ', creditAi: 'Game này được làm cùng AI.',
+  weather: 'Gió, mưa và sấm sét quanh bàn cờ',
+  holidays: 'Trang trí và hiệu ứng ngày lễ', eventBadge: 'Sự kiện', eventUntil: 'Bản đồ riêng, mở đến hết {date}', eventPick: 'Chọn bản đồ này', eventPicked: 'Đang chọn',
 };
 export type MessageKey = keyof typeof vi;
 export type Messages = Record<MessageKey, string>;

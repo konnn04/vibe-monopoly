@@ -8,9 +8,13 @@ import { BoardApi } from '../game/view';
 import { calculateRent, isOwnableTile } from '../packages/game-core/economy';
 import { MOUNT_TIME, PACE, STEP_TIME, travelBy } from '../packages/game-core/pacing';
 import { GameState, LocationPack, PlayerId, TileDefinition } from '../packages/game-core/types';
+import { HolidayId, holidayOfPack } from '../packages/game-content/holidays';
+import { play } from '../game/audio';
+import { HolidayDecor } from './holiday';
 import { building, cottage, junk, karst, Kit, mesh, pagoda, paint, pine, slab, tree } from './kit';
 import { BoardLayout, CORNER, createLayout, pawnSlots } from './layout';
 import { Vehicle, vehicle, VehicleName } from './vehicles';
+import { Weather, WeatherKind } from './weather';
 import { BAND, centerTexture, FONT, levelOf, TileTexture } from './tileTexture';
 
 export interface BoardLabels {
@@ -42,6 +46,21 @@ const THEMES: Record<string, Theme> = {
     sea: '#12304f', shallow: '#2c6f8f', grass: '#3f8f70', leaf: '#2f7a5c', leaf2: '#3f8a5b', trim: '#6b4364', roof: '#d0523f', gold: '#ffd074', plaza: '#2f755f',
     rock: '#56708a', hemi: 1.5, sun: 1.35, sky: '#cfdcff', paper: '#fff4df', table: false, night: true,
   },
+};
+
+/** Event maps have ground of their own, whichever scene the player picked. */
+const SCENERY: Partial<Record<HolidayId, { day: Partial<Theme>; night: Partial<Theme> }>> = {
+  christmas: {
+    day: { grass: '#edf5f8', leaf: '#4b8f74', leaf2: '#6fae92', plaza: '#b9d6e0', rock: '#d5e2e8', gold: '#ffffff', sea: '#4c9fbd', shallow: '#c4ecf4' },
+    night: { grass: '#b9cfe2', leaf: '#3d7a72', leaf2: '#5a9a8e', plaza: '#7fa3c0', rock: '#9fb5c8' },
+  },
+  new_year: { day: { plaza: '#2f5f9e', gold: '#ffd76a', trim: '#3d5a8c' }, night: { plaza: '#2f5f9e', gold: '#ffd76a', trim: '#3d5a8c' } },
+  tet: { day: { plaza: '#c93a30', gold: '#ffd76a', trim: '#a8352b', roof: '#c8322a' }, night: { plaza: '#c93a30', gold: '#ffd76a', trim: '#a8352b', roof: '#c8322a' } },
+  // The middle of the board looks like the bronze drum.
+  hung_kings: { day: { plaza: '#8a5a2b', gold: '#e6bf72', trim: '#7a4a24', roof: '#a5512f' }, night: { plaza: '#8a5a2b', gold: '#e6bf72', trim: '#7a4a24', roof: '#a5512f' } },
+  reunification: { day: { plaza: '#d0312a', gold: '#ffe135', trim: '#b98a3a' }, night: { plaza: '#d0312a', gold: '#ffe135', trim: '#b98a3a' } },
+  national_day: { day: { plaza: '#c8281f', gold: '#ffe135', trim: '#a82a22' }, night: { plaza: '#c8281f', gold: '#ffe135', trim: '#a82a22' } },
+  mid_autumn: { day: { plaza: '#6a4a9c', gold: '#ffe28a', trim: '#7a4a86' }, night: { plaza: '#6a4a9c', gold: '#ffe28a', trim: '#7a4a86' } },
 };
 
 type Ease = (t: number) => number;
@@ -106,6 +125,10 @@ export class BoardScene implements BoardApi {
   private readonly smoke: { p: THREE.Vector3; life: number; size: number }[] = [];
   private readonly skin: THREE.Material;
   private water?: THREE.ShaderMaterial;
+  private decor: HolidayDecor | null = null;
+  private weather: Weather | null = null;
+  private readonly hemi: THREE.HemisphereLight;
+  private holiday: HolidayId | null = null;
 
   private labels: BoardLabels;
   private state: GameState | null = null;
@@ -157,7 +180,9 @@ export class BoardScene implements BoardApi {
 
   private constructor(private readonly canvas: HTMLCanvasElement, private readonly location: LocationPack, state: GameState, labels: BoardLabels) {
     this.labels = labels;
-    this.theme = THEMES[state.config.boardSkinId] ?? THEMES.diamond_isometric;
+    const theme = THEMES[state.config.boardSkinId] ?? THEMES.diamond_isometric;
+    const event = holidayOfPack(location.id);
+    this.theme = { ...theme, ...(event && SCENERY[event]?.[theme.night ? 'night' : 'day']), ...(theme.table && { sea: theme.sea, shallow: theme.shallow }) };
     this.layout = createLayout(location.tiles.length, state.config.boardSkinId === 'classic_square');
     this.seats = state.players.map((p) => p.id);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -167,7 +192,8 @@ export class BoardScene implements BoardApi {
     this.board.rotation.y = this.layout.rotation;
     this.scene.add(this.board);
 
-    this.scene.add(new THREE.HemisphereLight(this.theme.sky, '#b7c9a0', this.theme.hemi));
+    this.hemi = new THREE.HemisphereLight(this.theme.sky, '#b7c9a0', this.theme.hemi);
+    this.scene.add(this.hemi);
     this.sun.intensity = this.theme.sun;
     this.sun.position.set(-18, 34, 16);
     this.sun.castShadow = true;
@@ -269,12 +295,12 @@ export class BoardScene implements BoardApi {
     const { theme } = this;
     this.water = new THREE.ShaderMaterial({
       uniforms: {
-        t: { value: 0 }, half: { value: full / 2 + 0.55 }, turn: { value: this.layout.rotation },
+        t: { value: 0 }, dim: { value: 1 }, half: { value: full / 2 + 0.55 }, turn: { value: this.layout.rotation },
         deep: { value: new THREE.Color(theme.sea) }, shallow: { value: new THREE.Color(theme.shallow) }, table: { value: theme.table ? 1 : 0 },
       },
       vertexShader: 'varying vec2 p; void main(){ p=(modelMatrix*vec4(position,1.)).xz; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
       fragmentShader: `
-        varying vec2 p; uniform float t,half_,turn,table; uniform vec3 deep,shallow;
+        varying vec2 p; uniform float t,half_,turn,table,dim; uniform vec3 deep,shallow;
         void main(){
           float c=cos(turn),s=sin(turn);
           vec2 q=abs(vec2(p.x*c-p.y*s,p.x*s+p.y*c))-half_+1.1;
@@ -294,7 +320,7 @@ export class BoardScene implements BoardApi {
             float glint=smoothstep(.985,1.,sin(p.x*1.7+t*.3)*sin(p.y*4.3+p.x*.4));
             col+=glint*.12;
           }
-          gl_FragColor=vec4(col,1.);
+          gl_FragColor=vec4(col*dim,1.);
           #include <colorspace_fragment>
         }`.replace(/half_/g, 'halfW'),
     });
@@ -310,13 +336,18 @@ export class BoardScene implements BoardApi {
     const spots: [number, number, number][] = [[-0.95, -0.72, 1.7], [0.98, -0.66, 1.5], [-1.18, 0.3, 1.1], [1.2, 0.36, 1.25], [-0.7, -1.02, 1.2], [0.62, -1.08, 1.4], [1.45, -0.2, 1.6], [-1.5, -0.25, 1.5]];
     spots.forEach(([x, z, s], i) => karst(k, [x * rim, -0.75, z * rim], s, i * 1.7, theme.rock, theme.leaf));
     this.scene.add(mesh(k, false));
-    [['#c8442f', 1.08, 0.2, 0.012], ['#e9a53a', 1.3, 2.6, -0.009], ['#f6ead0', 1.2, 4.4, 0.01]].forEach(([sail, r, a, v]) => {
+    const fleet: [string, number, number, number][] = [['#c8442f', 1.08, 0.2, 0.012], ['#e9a53a', 1.3, 2.6, -0.009], ['#f6ead0', 1.2, 4.4, 0.01]];
+    // Sailing waters: maps with a bay or an island get a whole fleet, as in Ha Long.
+    if (this.location.tiles.some((x) => /bay|coast|island|beach/.test(x.visualKey))) {
+      fleet.push(['#d9653a', 1.42, 5.35, 0.008], ['#c8442f', 1.55, 3.9, 0.006], ['#f2c14e', 1.36, 1.1, 0.011], ['#f6ead0', 1.62, 0.55, -0.007], ['#b5443a', 1.5, 5.8, -0.006]);
+    }
+    fleet.forEach(([sail, r, a, v]) => {
       const kit = new Kit();
-      junk(kit, sail as string);
+      junk(kit, sail);
       const boat = mesh(kit, false);
       boat.scale.setScalar(1.25);
       this.scene.add(boat);
-      this.boats.push({ mesh: boat, a: a as number, r: rim * (r as number), v: v as number });
+      this.boats.push({ mesh: boat, a, r: rim * r, v });
     });
   }
 
@@ -811,6 +842,42 @@ export class BoardScene implements BoardApi {
     if (!o.follow) this.focus(null);
   }
 
+  /** Puts up or takes down holiday decoration and effects. */
+  setHoliday(id: HolidayId | null): void {
+    if (id === this.holiday) return;
+    this.holiday = id;
+    this.decor?.dispose();
+    this.decor = id ? new HolidayDecor(id, (this.layout.half - CORNER) * 2, this.layout.half, this.layout.rotation, this.theme.night, (name) => void play(name, 1, 0.7)) : null;
+    if (this.decor) this.board.add(this.decor.group);
+    if (this.weather) this.weather.snowy = Boolean(this.decor?.snow);
+    this.needsShadow = true;
+  }
+
+  setWeather(on: boolean): void {
+    if (on === Boolean(this.weather)) return;
+    this.weather?.dispose();
+    this.weather = on ? new Weather(this.layout.half, this.theme.night, !this.theme.table, Boolean(this.decor?.snow)) : null;
+    if (this.weather) {
+      this.weather.onThunder = () => void play('thunder', 0.9 + Math.random() * 0.2, 0.8);
+      this.scene.add(this.weather.group);
+    }
+    this.shade();
+  }
+
+  /** The match brings bad weather: rain when somebody is stranded, a storm when somebody is ruined. */
+  storm(kind: WeatherKind, seconds: number): void {
+    this.weather?.call(kind, seconds);
+    if (this.weather) this.decor?.blizzard(seconds);
+  }
+
+  /** Light follows the weather, but never so dark that a space is hard to read. */
+  private shade(): void {
+    const dark = this.weather?.dark ?? 0, flash = this.weather?.flash ?? 0;
+    this.sun.intensity = this.theme.sun * (1 - dark * 0.45) + flash * 0.9;
+    this.hemi.intensity = this.theme.hemi * (1 - dark * 0.2) + flash * 0.5;
+    if (this.water) this.water.uniforms.dim.value = 1 - dark * 0.38 + flash * 0.25;
+  }
+
   private setShadows(on: boolean): void {
     this.sun.castShadow = on;
     this.needsShadow = true;
@@ -907,12 +974,16 @@ export class BoardScene implements BoardApi {
   private pointerMove = (e: PointerEvent): void => {
     const prev = this.pointers.get(e.pointerId);
     if (!prev || !this.drag) {
-      if (e.pointerType === 'mouse') this.hover(this.pick(e));
+      if (e.pointerType === 'mouse') {
+        this.hover(this.pick(e));
+        this.sweep(e);
+      }
       return;
     }
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.drag.moved += Math.hypot(dx, dy);
+    this.sweep(e);
     if (this.drag.moved < 7) return;
     this.took();
     const g = this.goal;
@@ -960,9 +1031,32 @@ export class BoardScene implements BoardApi {
   }
 
   private readonly ray = new THREE.Raycaster();
-  private pick(e: PointerEvent): number | null {
+  private aim(e: PointerEvent): void {
     const box = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1), this.camera);
+  }
+
+  private readonly ground = new THREE.Plane(UP, -0.2);
+  private swept: THREE.Vector3 | null = null;
+  /** The pointer ploughs through settled snow and kicks some of it up. */
+  private sweep(e: PointerEvent): void {
+    const snow = this.decor?.snow;
+    if (!snow) return;
+    this.aim(e);
+    const hit = this.ray.ray.intersectPlane(this.ground, new THREE.Vector3());
+    if (!hit) return;
+    this.board.worldToLocal(hit);
+    const from = this.swept && this.swept.distanceTo(hit) < 6 ? this.swept : hit;
+    const steps = Math.max(1, Math.ceil(from.distanceTo(hit) / 0.35));
+    for (let i = 1; i <= steps; i++) {
+      const p = from.clone().lerp(hit, i / steps);
+      if (snow.plough(p.x, p.z, 0.55)) this.puff(p, 0.9);
+    }
+    this.swept = hit;
+  }
+
+  private pick(e: PointerEvent): number | null {
+    this.aim(e);
     const hit = this.ray.intersectObjects(this.tiles.map((t) => t.mesh), false)[0];
     return hit ? (hit.object.userData.index as number) : null;
   }
@@ -1048,12 +1142,19 @@ export class BoardScene implements BoardApi {
     }
 
     if (this.water && !this.calm) this.water.uniforms.t.value = this.time;
+    const sway = this.calm ? 0 : this.weather?.wind ?? 0;
     for (const b of this.boats) {
-      if (!this.calm) b.a += b.v * dt;
-      b.mesh.position.set(Math.cos(b.a) * b.r * 1.15, -0.72 + Math.sin(this.time + b.r) * 0.06, Math.sin(b.a) * b.r);
-      b.mesh.rotation.set(Math.sin(this.time * 0.9 + b.r) * 0.05, -b.a + (b.v > 0 ? -Math.PI / 2 : Math.PI / 2), 0);
+      if (!this.calm) b.a += b.v * dt * (1 + sway);
+      b.mesh.position.set(Math.cos(b.a) * b.r * 1.15, -0.72 + Math.sin(this.time + b.r) * (0.06 + sway * 0.08), Math.sin(b.a) * b.r);
+      b.mesh.rotation.set(Math.sin(this.time * (0.9 + sway * 0.6) + b.r) * (0.05 + sway * 0.13), -b.a + (b.v > 0 ? -Math.PI / 2 : Math.PI / 2), 0);
     }
 
+    if (this.weather) {
+      this.weather.update(dt, this.time, this.calm, this.low);
+      this.shade();
+    }
+    this.decor?.update(dt, this.time, this.calm, this.low);
+    if (this.decor?.snow) this.pawns.forEach((p) => { if (p.busy && p.group.position.y < 0.6) this.decor!.snow!.plough(p.group.position.x, p.group.position.z, 0.5); });
     if (this.bits.length || this.confetti.count) this.stepBits(dt);
     if (this.smoke.length || this.puffs.count) this.stepSmoke(dt);
   }
@@ -1127,6 +1228,8 @@ export class BoardScene implements BoardApi {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.tweens.clear();
+    this.decor?.dispose();
+    this.weather?.dispose();
     this.pawns.forEach((p) => p.who.dispose());
     (this.skin.userData.line as THREE.Material).dispose();
     this.skin.dispose();

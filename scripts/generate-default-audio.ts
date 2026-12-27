@@ -1,4 +1,4 @@
-/** Synthesises the default WAV sounds. Existing files are kept unless --force is given. */
+/** Synthesises stand-in WAV sounds for slots that have no recording. A slot that already has a file is left alone. */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -49,6 +49,7 @@ class Track {
   }
   save(name: string, peak = 0.7) {
     const f = path.join(out, `${name}.wav`);
+    if (['mp3', 'ogg', 'm4a'].some((e) => fs.existsSync(path.join(out, `${name}.${e}`)))) return;
     if (fs.existsSync(f) && !force) return;
     let m = 0;
     for (const v of this.buf) m = Math.max(m, Math.abs(v));
@@ -116,6 +117,5 @@ function music(name: string, bpm: number, bars: number, density: number, lead: '
   }
   tr.save(name, 0.5);
 }
-music('bgm-title', 84, 8, 0.55, 'pluck');
 music('bgm-game', 100, 16, 0.6, 'marimba');
 console.log('Default audio ready in', out);

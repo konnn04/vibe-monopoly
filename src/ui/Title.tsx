@@ -4,18 +4,20 @@ import { imageUrl } from '../game/assets';
 import { play, setMusic } from '../game/audio';
 import { SEAT_COLORS } from '../game/colors';
 import { discord, inDiscord, inviteFriends, startDiscord } from '../game/discord';
+import { event, holidayMusic, packOpen, useHoliday } from '../game/events';
 import { createRoom, enterTable, forgetSeat, joinRoom, leaveRoom, online, resume, roomAction, savedSeat, watchTable } from '../game/online';
 import { settings } from '../game/settings';
 import { useStore } from '../game/store';
 import { MessageKey } from '../i18n';
 import { BOT_NAMES, LOCATION_PACK_REGISTRY, TOKEN_CATALOGUE } from '../packages/game-content';
+import { holidayOfPack } from '../packages/game-content/holidays';
 import { loadCustomAvatarDataUrl, saveCustomAvatarDataUrl } from '../packages/game-client/storage';
 import { CLASSIC_RULESET, DEFAULT_RULES_OPTIONS } from '../packages/game-core/engine';
 import { SeededRandomSource } from '../packages/game-core/rng';
 import { BotDifficulty, GameConfig, GameState, LocaleCode, PlayerSetupInput } from '../packages/game-core/types';
 import { BoardView } from './BoardView';
 import { MapArt, MapPicker } from './MapPicker';
-import { HowTo, LanguagePicker, SettingsForm } from './Panels';
+import { HowTo, LanguagePicker, SettingsForm, Toggle } from './Panels';
 import { PhotoEditor } from './PhotoEditor';
 import { Select } from './Select';
 import { Button, Choice, Face, Icon, Sheet, tokenImage, useT } from './shared';
@@ -35,12 +37,20 @@ export interface Setup {
 }
 
 const KEY = 'typhu:setup:v2';
+
+/** Choosing a map: some event maps bring their own night scene, and leaving one goes back to daylight. */
+function withMap(s: Setup, pack: string): Setup {
+  const night = (id: string) => holidayOfPack(id) !== null && LOCATION_PACK_REGISTRY[id]?.defaultBoardSkinId === 'festival_night';
+  return { ...s, pack, skin: night(pack) ? 'festival_night' : night(s.pack) ? 'diamond_isometric' : s.skin };
+}
+
 export function loadSetup(): Setup {
   const base: Setup = { name: '', tokenId: encodeLook(FIRST_LOOK), usePhoto: false, players: 4, pack: 'vn_provinces', rules: 'festival', difficulty: 'NORMAL', rounds: 20, skin: 'diamond_isometric' };
   try {
     const saved = { ...base, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
     if (!saved.tokenId.startsWith('look-')) saved.tokenId = base.tokenId;
-    return LOCATION_PACK_REGISTRY[saved.pack] ? saved : base;
+    // An event map from a holiday that is over falls back to the usual one.
+    return LOCATION_PACK_REGISTRY[saved.pack] && packOpen(saved.pack) ? saved : withMap(saved, base.pack);
   } catch {
     return base;
   }
@@ -119,6 +129,24 @@ function DiscordNote() {
   return <p className="hint" role="status">{text}</p>;
 }
 
+/** Today's holiday event: its map to pick, and a switch for the decoration. */
+function EventNote({ pack, onPick }: { pack: string; onPick: (id: string) => void }) {
+  const { holiday, last } = useStore(event);
+  const { holidays, language } = useStore(settings);
+  const t = useT();
+  if (!holiday || !last) return null;
+  const own = LOCATION_PACK_REGISTRY[holiday.packId];
+  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(last);
+  return (
+    <div className="event">
+      <img src={imageUrl(`tiles/${own.tiles[23].visualKey}`)} alt="" />
+      <p><b>{t.text(own.title)}</b><small>{t('eventUntil', { date })}</small></p>
+      <Button look="gold" disabled={pack === own.id} onClick={() => onPick(own.id)}>{t(pack === own.id ? 'eventPicked' : 'eventPick')}</Button>
+      <Toggle label={t('holidays')} value={holidays} onChange={(v) => settings.set({ holidays: v })} />
+    </div>
+  );
+}
+
 export function Title({ onPlay }: { onPlay: (config: GameConfig, players: PlayerSetupInput[]) => void }) {
   const t = useT();
   const { language } = useStore(settings);
@@ -132,7 +160,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const dc = useStore(discord);
   const [wide, setWide] = useState(innerWidth > 900);
 
-  useEffect(() => { setMusic('bgm-title'); void loadCustomAvatarDataUrl().then((v) => v && setPhoto(v)); }, []);
+  useEffect(() => { void loadCustomAvatarDataUrl().then((v) => v && setPhoto(v)); }, []);
   // The Discord picture stands in until they choose a photo of their own.
   useEffect(() => { if (dc.avatar) setPhoto((mine) => mine ?? dc.avatar); }, [dc.avatar]);
   // In Discord everyone in the channel shares one table: sit down as soon as there is one, or go back to your seat.
@@ -152,7 +180,14 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
     return next;
   });
 
+  const { holiday } = useStore(event);
+  useEffect(() => { if (!packOpen(setup.pack)) pickMap('vn_provinces'); }, [holiday]);
+
+  const pickMap = (pack: string) => change(withMap(setup, pack));
+
   const packId = room?.config.locationPackId ?? setup.pack;
+  const festive = useHoliday(packId);
+  useEffect(() => { setMusic(holidayMusic(festive) ?? 'bgm-title'); }, [festive]);
   const skin = room?.config.boardSkinId ?? setup.skin;
   const location = LOCATION_PACK_REGISTRY[packId];
   const preview = useMemo<GameState>(() => {
@@ -175,6 +210,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const bots = tab === 'solo';
   const options = (
     <div className="options">
+      <EventNote pack={setup.pack} onPick={pickMap} />
       <button type="button" className="map-button" onClick={() => { void play('ui-click'); setSheet('map'); }} aria-haspopup="dialog">
         <MapArt pack={LOCATION_PACK_REGISTRY[setup.pack]} />
         <span className="select-text"><small>{t('map')}</small><b>{t.text(LOCATION_PACK_REGISTRY[setup.pack].title)}</b><small>{t('tilesCount', { n: LOCATION_PACK_REGISTRY[setup.pack].tiles.length })}</small></span>
@@ -245,7 +281,7 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
       {sheet === 'wardrobe' && <Wardrobe tokenId={setup.tokenId} photo={photo} usePhoto={setup.usePhoto} onClose={() => setSheet(null)}
         onSave={(tokenId, usePhoto) => { void play('buy', 1.1, 0.7); change({ tokenId, usePhoto }); setSheet(null); }}
         onPhoto={(tokenId) => { change({ tokenId }); setSheet('photo'); }} />}
-      {sheet === 'map' && <MapPicker value={setup.pack} onClose={() => setSheet(null)} onPick={(pack) => { void play('ui-click'); change({ pack }); setSheet(null); }} />}
+      {sheet === 'map' && <MapPicker value={setup.pack} onClose={() => setSheet(null)} onPick={(pack) => { void play('ui-click'); pickMap(pack); setSheet(null); }} />}
       {sheet === 'photo' && <PhotoEditor onClose={() => setSheet(null)} onSave={(url) => { setPhoto(url); void saveCustomAvatarDataUrl('user_custom_avatar', url); change({ usePhoto: true }); setSheet(null); }} />}
       {sheet === 'settings' && <Sheet title={t('settings')} onClose={() => setSheet(null)}><SettingsForm /></Sheet>}
       {sheet === 'howTo' && <Sheet title={t('howTo')} onClose={() => setSheet(null)} wide><HowTo /></Sheet>}

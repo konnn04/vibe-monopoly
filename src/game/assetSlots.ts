@@ -13,8 +13,11 @@ export const AUDIO_EXTENSIONS = ['mp3', 'ogg', 'm4a', 'wav'] as const;
 export const IMAGE_EXTENSIONS = ['png', 'webp', 'jpg', 'jpeg', 'svg'] as const;
 
 export const AUDIO_SLOTS = [
-  { name: 'bgm-title', use: 'Title screen music (loops)' },
+  { name: 'bgm-title', use: 'Title screen music (loops). Empty: the match music plays there too' },
   { name: 'bgm-game', use: 'Match music (loops)' },
+  { name: 'bgm-christmas', use: 'Music during the Christmas event (loops)' },
+  { name: 'bgm-lunar', use: 'Music during the Tet and New Year events (loops)' },
+  { name: 'bgm-lantern', use: 'Music during the Mid-Autumn event (loops)' },
   { name: 'ui-click', use: 'Pressing a button, picking a space' },
   { name: 'ui-open', use: 'Opening a panel or card' },
   { name: 'ui-error', use: 'An action that is not allowed' },
@@ -39,6 +42,9 @@ export const AUDIO_SLOTS = [
   { name: 'auction-won', use: 'Auction won' },
   { name: 'trade', use: 'Trade completed' },
   { name: 'bankrupt', use: 'Someone goes bankrupt' },
+  { name: 'thunder', use: 'Lightning strikes near the board' },
+  { name: 'santa', use: "Christmas: Santa's sleigh flies past" },
+  { name: 'firecracker', use: 'Tet: a string of firecrackers goes off (about 3 seconds)' },
   { name: 'win', use: 'Match over, winner announced' },
 ] as const satisfies readonly AssetSlot[];
 
@@ -76,6 +82,20 @@ export const IMAGE_SLOTS: readonly AssetSlot[] = [
   { name: 'tiles/corner_island', use: 'Corner: island' },
   { name: 'tiles/corner_festival', use: 'Corner: festival' },
   { name: 'tiles/corner_airport', use: 'Corner: airport' },
+  { name: 'tiles/ev_gift', use: 'Holiday events. Gifts: Christmas market, toy workshop' },
+  { name: 'tiles/ev_house', use: 'Holiday events. Snowy house: Santa, gingerbread, reindeer farm' },
+  { name: 'tiles/ev_snowman', use: 'Holiday events. Snowman: ice rink, snowman village' },
+  { name: 'tiles/ev_tree', use: 'Holiday events. Christmas tree: giant tree, street of lights' },
+  { name: 'tiles/ev_church', use: 'Holiday events. Church: Notre-Dame, Hanoi Cathedral, Phat Diem' },
+  { name: 'tiles/ev_firework', use: 'Holiday events. Fireworks' },
+  { name: 'tiles/ev_clock', use: 'Holiday events. Clock tower: London, New York' },
+  { name: 'tiles/ev_blossom', use: 'Holiday events. Peach and apricot blossom: Tet flower markets' },
+  { name: 'tiles/ev_banhchung', use: 'Holiday events. Square sticky-rice cakes' },
+  { name: 'tiles/ev_envelope', use: 'Holiday events. Red envelopes: Tet market' },
+  { name: 'tiles/ev_mooncake', use: 'Holiday events. Mooncakes' },
+  { name: 'tiles/ev_drum', use: 'Holiday events. Drum: lion dance, parade, bronze drum' },
+  { name: 'tiles/ev_flag', use: 'Holiday events. National flag: Lung Cu, Hanoi flag tower' },
+  { name: 'tiles/ev_lantern', use: 'Holiday events. Star lantern: Mid-Autumn' },
   { name: 'cards/rocket', use: 'Card: advance to the start' },
   { name: 'cards/dividend', use: 'Card: investment dividend' },
   { name: 'cards/festival', use: 'Card: host a festival' },

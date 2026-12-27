@@ -5,8 +5,8 @@ Copy your file into the right folder with the right name, then reload the page. 
 <!-- auto:summary -->
 | Folder | Replaced with your files |
 |---|---|
-| [audio](audio/README.md) | 0/27 |
-| [images](images/README.md) | 0/42 |
+| [audio](audio/README.md) | 0/33 |
+| [images](images/README.md) | 0/56 |
 <!-- /auto:summary -->
 
 ## How to replace one

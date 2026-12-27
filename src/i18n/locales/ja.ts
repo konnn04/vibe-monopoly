@@ -68,4 +68,7 @@ export const ja: Messages = {
   mapGroups: '{n}色グループ',
   bankruptNote: '全財産を失いました',
   debtNote: '{amount} が必要です',
+  credits: 'クレジット', creditGame: '企画・制作', creditCode: 'プログラム・絵', creditMusic: '音楽', creditSounds: '効果音', creditFonts: 'フォント', creditAi: 'このゲームは AI と一緒に作りました。',
+  weather: '盤のまわりの風・雨・雷',
+  holidays: '祝日の飾りと演出', eventBadge: 'イベント', eventUntil: '限定マップ、{date}まで', eventPick: 'このマップにする', eventPicked: '選択中',
 };
