@@ -858,7 +858,7 @@ export class BoardScene implements BoardApi {
     this.weather = on ? new Weather(this.layout.half, this.theme.night, !this.theme.table, Boolean(this.decor?.snow)) : null;
     if (this.weather) {
       this.weather.water = this.backdrop?.sea ?? false;
-      this.weather.onThunder = () => void play('thunder', 0.9 + Math.random() * 0.2, 0.8);
+      this.weather.onThunder = () => void play('thunder', 0.95 + Math.random() * 0.1, 0.65 + Math.random() * 0.3);
       this.scene.add(this.weather.group);
     }
     this.shade();

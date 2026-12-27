@@ -37,7 +37,7 @@
 | `auction-won` | Auction won | 🔹 Default | `auction-won.mp3` (9 KB) |
 | `trade` | Trade completed | 🔹 Default | `trade.mp3` (4 KB) |
 | `bankrupt` | Someone goes bankrupt | 🔹 Default | `bankrupt.mp3` (23 KB) |
-| `thunder` | Lightning strikes near the board | 🔹 Default | `thunder.mp3` (37 KB) |
+| `thunder` | Lightning strikes near the board | 🔹 Default | `thunder.mp3` (61 KB) |
 | `santa` | Christmas: Santa's sleigh flies past | 🔹 Default | `santa.mp3` (20 KB) |
 | `firecracker` | Tet: a string of firecrackers goes off (about 3 seconds) | 🔹 Default | `firecracker.mp3` (36 KB) |
 | `win` | Match over, winner announced | 🔹 Default | `win.mp3` (34 KB) |

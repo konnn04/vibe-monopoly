@@ -141,7 +141,8 @@ export class Weather {
 
     // Lightning is one soft flash with seconds in between, and none at all with reduced motion.
     if (this.mood === 'storm' && !calm && (this.nextBolt -= dt) <= 0) {
-      this.nextBolt = 2 + Math.random() * 1.8;
+      // Far enough apart for one clap to fade before the next.
+      this.nextBolt = 6 + Math.random() * 4;
       this.strike();
     }
     this.bolt = Math.max(0, this.bolt - dt);
