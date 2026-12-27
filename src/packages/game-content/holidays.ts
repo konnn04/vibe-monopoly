@@ -1,13 +1,14 @@
 import type { LocationPack, PropertyGroupDefinition, TileDefinition } from '../game-core/types';
 
 /**
- * Holiday events. Each one opens by itself for five days, going by the date in Vietnam, and brings its own map.
- * To add one: add an id, an entry in HOLIDAYS and its place names in NAMES.
+ * Holiday events. Each one opens by itself for five days, going by the date in Vietnam, and brings its own two maps, of 24 and 40 spaces.
+ * To add one: add an id, an entry in HOLIDAYS and its place names in NAMES and MORE.
  */
-export type HolidayId = 'christmas' | 'new_year' | 'tet' | 'hung_kings' | 'reunification' | 'national_day' | 'mid_autumn';
+export type HolidayId = 'christmas' | 'new_year' | 'tet' | 'hung_kings' | 'reunification' | 'national_day' | 'mid_autumn' | 'halloween';
 
 export interface Holiday {
   readonly id: HolidayId;
+  /** Id of the 24-space map; the 40-space one adds `_40`. */
   readonly packId: string;
   /** Day of the holiday itself: solar [day, month], or lunar [day, month] in the Vietnamese calendar. */
   readonly solar?: readonly [number, number];
@@ -27,6 +28,7 @@ export const HOLIDAYS: readonly Holiday[] = [
   { id: 'reunification', packId: 'event_reunification', solar: [30, 4], lead: 1 },
   { id: 'national_day', packId: 'event_national_day', solar: [2, 9], lead: 2 },
   { id: 'mid_autumn', packId: 'event_mid_autumn', lunar: [15, 8], lead: 2, night: true },
+  { id: 'halloween', packId: 'event_halloween', solar: [31, 10], lead: 3, night: true },
 ];
 
 // ---- Vietnamese lunar calendar (Hồ Ngọc Đức's method, for UTC+7) -------------------------------
@@ -129,17 +131,45 @@ const TITLES: Record<HolidayId, string> = {
   hung_kings: 'Giỗ Tổ Hùng Vương|Hung Kings’ Festival|雄王节|フン王の命日|훙왕 기념일|Festival de los Reyes Hung',
   reunification: 'Thống Nhất 30/4 và 1/5|Reunification and Labour Day|统一日与劳动节|統一記念日とメーデー|통일절과 노동절|Reunificación y Día del Trabajo',
   national_day: 'Quốc Khánh 2/9|National Day|越南国庆节|建国記念日|국경일|Día Nacional',
+  halloween: 'Halloween|Halloween|万圣节|ハロウィン|핼러윈|Halloween',
   mid_autumn: 'Tết Trung Thu|Mid-Autumn Festival|中秋节|中秋節|추석(쭝투)|Fiesta del Medio Otoño',
 };
 
-/** Colour groups, in board order. */
-const GROUPS = ['Nhóm Lá|Green group|绿色组|緑グループ|초록 그룹|Grupo verde', 'Nhóm Trời|Sky-blue group|天蓝组|水色グループ|하늘색 그룹|Grupo celeste', 'Nhóm Hồng|Pink group|粉色组|ピンクグループ|분홍 그룹|Grupo rosa',
-  'Nhóm Cam|Orange group|橙色组|オレンジグループ|주황 그룹|Grupo naranja', 'Nhóm Vàng|Yellow group|黄色组|黄グループ|노랑 그룹|Grupo amarillo', 'Nhóm Đỏ|Red group|红色组|赤グループ|빨강 그룹|Grupo rojo'];
+/** Names of the colour groups: vi | en | zh | ja | ko | es */
+const GROUP = {
+  brown: 'Nhóm Nâu|Brown group|棕色组|茶グループ|갈색 그룹|Grupo marrón',
+  green: 'Nhóm Lá|Green group|绿色组|緑グループ|초록 그룹|Grupo verde',
+  sky: 'Nhóm Trời|Sky-blue group|天蓝组|水色グループ|하늘색 그룹|Grupo celeste',
+  pink: 'Nhóm Hồng|Pink group|粉色组|ピンクグループ|분홍 그룹|Grupo rosa',
+  orange: 'Nhóm Cam|Orange group|橙色组|オレンジグループ|주황 그룹|Grupo naranja',
+  yellow: 'Nhóm Vàng|Yellow group|黄色组|黄グループ|노랑 그룹|Grupo amarillo',
+  red: 'Nhóm Đỏ|Red group|红色组|赤グループ|빨강 그룹|Grupo rojo',
+  blue: 'Nhóm Xanh Dương|Blue group|蓝色组|青グループ|파랑 그룹|Grupo azul',
+} as const;
 
-/** Spaces that can be bought, in board order. */
-const PLACES = [1, 3, 7, 8, 9, 10, 11, 13, 15, 16, 19, 20, 21, 22, 23];
+interface Board {
+  /** Added to the map's id. */
+  readonly suffix: string;
+  /** Colour groups in board order. A colour replaces the one of the base map where neighbours would look alike. */
+  readonly groups: readonly { readonly name: string; readonly color?: string }[];
+  /** Which place goes on each space that can be bought, in board order: 0-14 from NAMES, 15-21 from MORE. */
+  readonly places: readonly number[];
+}
+const SMALL: Board = {
+  suffix: '',
+  groups: [GROUP.green, GROUP.sky, GROUP.pink, GROUP.orange, GROUP.yellow, GROUP.red].map((name) => ({ name })),
+  places: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+};
+const BIG: Board = {
+  suffix: '_40',
+  groups: [
+    { name: GROUP.brown }, { name: GROUP.sky, color: '#38bdf8' }, { name: GROUP.pink, color: '#ec4899' }, { name: GROUP.orange, color: '#f97316' },
+    { name: GROUP.red }, { name: GROUP.yellow, color: '#eab308' }, { name: GROUP.green }, { name: GROUP.blue },
+  ],
+  places: [0, 1, 2, 15, 3, 4, 16, 5, 6, 17, 7, 8, 18, 9, 10, 19, 11, 20, 12, 21, 13, 14],
+};
 
-/** One line per place in PLACES: picture | vi | en | zh | ja | ko | es */
+/** Fifteen places on both boards, cheapest first, one per line: picture | vi | en | zh | ja | ko | es */
 const NAMES: Record<HolidayId, string> = {
   christmas: `
 ev_gift|Chợ Giáng Sinh|Christmas Market|圣诞市集|クリスマス市|크리스마스 마켓|Mercado navideño
@@ -253,27 +283,119 @@ prop_pine|Cây Đa Chú Cuội|Cuoi’s Banyan Tree|阿贵的榕树|クオイの
 ev_mooncake|Vườn Thỏ Ngọc|Jade Rabbit Garden|玉兔园|玉兎の庭|옥토끼 정원|Jardín del Conejo
 prop_citadel|Điện Hằng Nga|Hang Nga Hall|嫦娥殿|嫦娥の館|항아의 전각|Salón de Hang Nga
 ev_lantern|Cung Trăng|Moon Palace|月宫|月の宮殿|월궁|Palacio lunar`,
+  halloween: `
+ev_pumpkin|Ruộng Bí Ngô|Pumpkin Patch|南瓜田|カボチャ畑|호박밭|Campo de calabazas
+ev_gift|Tiệm Kẹo|Candy Shop|糖果店|キャンディ店|사탕 가게|Tienda de dulces
+ev_pumpkin|Chợ Hóa Trang|Costume Market|变装市集|仮装マーケット|분장 시장|Mercado de disfraces
+ev_haunted|Phố Gõ Cửa Xin Kẹo|Trick-or-Treat Street|讨糖街|お菓子ねだり通り|사탕 받기 거리|Calle Truco o Trato
+ev_ghost|Nghĩa Địa Cổ|Old Graveyard|古墓园|古い墓地|옛 묘지|Cementerio viejo
+ev_bat|Hang Dơi|Bat Cave|蝙蝠洞|コウモリの洞窟|박쥐 동굴|Cueva de murciélagos
+ev_ghost|Rừng Ma|Haunted Forest|幽灵森林|お化けの森|유령의 숲|Bosque encantado
+ev_haunted|Nhà Phù Thủy|Witch’s House|女巫小屋|魔女の家|마녀의 집|Casa de la bruja
+ev_ghost|Tàu Ma|Ghost Ship|幽灵船|幽霊船|유령선|Barco fantasma
+ev_haunted|Nhà Ma Đà Lạt|Da Lat Haunted Villa|大叻鬼屋|ダラットの幽霊屋敷|달랏 유령의 집|Villa embrujada de Da Lat
+ev_pumpkin|Lễ Hội Bí Ngô|Pumpkin Festival|南瓜节|カボチャ祭り|호박 축제|Fiesta de la calabaza
+ev_haunted|Salem|Salem|塞勒姆|セイラム|세일럼|Salem
+ev_bat|Transylvania|Transylvania|特兰西瓦尼亚|トランシルヴァニア|트란실바니아|Transilvania
+ev_bat|Lâu Đài Dracula|Dracula’s Castle|德古拉城堡|ドラキュラ城|드라큘라 성|Castillo de Drácula
+ev_haunted|Lâu Đài Bóng Đêm|Castle of Night|暗夜城堡|闇夜の城|어둠의 성|Castillo de la noche`,
 };
 
-/** Builds the seven event maps on the standard 24-space board, so prices and balance stay the same. */
-export function createHolidayPacks(base: LocationPack): Record<string, LocationPack> {
-  return Object.fromEntries(HOLIDAYS.map(({ id, packId, night }) => {
-    const rows = NAMES[id].trim().split('\n');
-    const ids = new Map<string, string>();
-    const tiles = base.tiles.map((tile): TileDefinition => {
-      const at = PLACES.indexOf(tile.index);
-      const next = `${packId}-${tile.index}`;
-      ids.set(tile.id, next);
-      if (at < 0) return { ...tile, id: next };
-      const cut = rows[at].indexOf('|');
-      return { ...tile, id: next, name: words(rows[at].slice(cut + 1)), visualKey: rows[at].slice(0, cut) };
-    });
-    const groups = base.groups.map((g, i): PropertyGroupDefinition => ({ ...g, id: g.id, name: GROUPS[i] ? words(GROUPS[i]) : g.name, tileIds: g.tileIds.map((x) => ids.get(x) ?? x) }));
-    const title = words(TITLES[id]);
-    return [packId, { ...base, id: packId, title, subtitle: title, tiles, groups, defaultBoardSkinId: night ? 'festival_night' : base.defaultBoardSkinId }];
-  }));
+/** Seven more places that only the 40-space board has. BIG.places says where they go. */
+const MORE: Record<HolidayId, string> = {
+  christmas: `
+ev_house|Quán Ca Cao Nóng|Hot Cocoa Stall|热可可小屋|ホットココアの店|핫초코 가게|Puesto de chocolate
+ev_gift|Kho Quà|Gift Warehouse|礼物仓库|プレゼント倉庫|선물 창고|Almacén de regalos
+ev_snowman|Đồi Trượt Tuyết|Sledding Hill|雪橇坡|そり遊びの丘|눈썰매 언덕|Colina de trineos
+ev_church|Nhà Thờ Con Gà|Da Lat Cathedral|大叻教堂|ダラット大聖堂|달랏 대성당|Catedral de Da Lat
+ev_church|Nhà Thờ Đá Sa Pa|Sa Pa Stone Church|沙坝石教堂|サパ石造教会|사파 돌성당|Iglesia de Sa Pa
+prop_pine|Rừng Thông Đà Lạt|Da Lat Pine Forest|大叻松林|ダラットの松林|달랏 솔숲|Pinar de Da Lat
+tile_train|Ga Tàu Tuyết|Snow Train Station|雪国列车站|雪の列車駅|눈꽃 열차역|Estación nevada`,
+  new_year: `
+prop_resort|Nha Trang|Nha Trang|芽庄|ニャチャン|냐짱|Nha Trang
+prop_metropolis|Kuala Lumpur|Kuala Lumpur|吉隆坡|クアラルンプール|쿠알라룸푸르|Kuala Lumpur
+ev_firework|Đài Bắc|Taipei|台北|台北|타이베이|Taipéi
+prop_port|Auckland|Auckland|奥克兰|オークランド|오클랜드|Auckland
+ev_firework|Berlin|Berlin|柏林|ベルリン|베를린|Berlín
+ev_clock|Madrid|Madrid|马德里|マドリード|마드리드|Madrid
+prop_citadel|Edinburgh|Edinburgh|爱丁堡|エディンバラ|에든버러|Edimburgo`,
+  tet: `
+prop_market|Làng Tranh Đông Hồ|Dong Ho Print Village|东湖年画村|ドンホー版画村|동호 판화마을|Grabados de Dong Ho
+prop_citadel|Hội Gióng|Giong Festival|扶董庙会|ゾン祭り|종 축제|Fiesta de Giong
+prop_pagoda|Đền Trần|Tran Temple|陈庙|チャン祠|쩐 사당|Templo Tran
+prop_bay|Tràng An|Trang An|长安名胜|チャンアン|짱안|Trang An
+ev_blossom|Làng Hoa Cái Mơn|Cai Mon Flower Village|盖蒙花村|カイモン花村|까이몬 꽃마을|Aldea floral Cai Mon
+prop_highland|Núi Bà Đen|Ba Den Mountain|黑婆山|バーデン山|바덴산|Monte Ba Den
+ev_blossom|Hội Hoa Xuân|Spring Flower Festival|迎春花会|春の花祭り|봄꽃 축제|Fiesta de las flores`,
+  hung_kings: `
+prop_market|Làng Trầu Cau|Betel Village|槟榔村|ビンロウの村|빈랑 마을|Aldea del betel
+prop_pine|Rừng Xuân Sơn|Xuan Son Forest|春山森林|スアンソンの森|쑤언선 숲|Bosque de Xuan Son
+prop_bay|Đầm Ao Châu|Ao Chau Lagoon|珠池潭|アオチャウ湖|아오쩌우 호수|Laguna Ao Chau
+ev_drum|Hội Rước Kiệu|Palanquin Procession|抬轿游行|神輿行列|가마 행렬|Procesión de palanquines
+prop_pagoda|Đền Mẫu Âu Cơ|Au Co Temple|瓯姬祠|アウコー祠|어우꺼 사당|Templo de Au Co
+prop_pagoda|Đền Giếng|Well Temple|井祠|井戸の祠|우물 사당|Templo del Pozo
+prop_pagoda|Đền Thượng|Upper Temple|上祠|上の祠|윗사당|Templo Superior`,
+  reunification: `
+prop_coast|Hà Tĩnh|Ha Tinh|河静|ハティン|하띤|Ha Tinh
+prop_citadel|Đông Hà|Dong Ha|东河|ドンハ|동하|Dong Ha
+prop_beach|Tam Kỳ|Tam Ky|三岐|タムキー|땀끼|Tam Ky
+prop_bay|Tuy Hòa|Tuy Hoa|绥和|トゥイホア|뚜이호아|Tuy Hoa
+tile_train|Mương Mán|Muong Man|芒曼|ムオンマン|므엉만|Muong Man
+prop_pine|Long Khánh|Long Khanh|隆庆|ロンカイン|롱카인|Long Khanh
+tile_train|Dĩ An|Di An|以安|ジーアン|지안|Di An`,
+  national_day: `
+ev_flag|Làng Cờ Từ Vân|Tu Van Flag Village|慈云旗村|トゥヴァン旗の村|뜨번 깃발마을|Aldea de banderas Tu Van
+prop_bridge|Cầu Thê Húc|The Huc Bridge|栖旭桥|テーフック橋|테훅 다리|Puente The Huc
+prop_port|Đua Thuyền Lệ Thủy|Le Thuy Boat Race|丽水赛船|レトゥイのボート競漕|레투이 보트 경주|Regata de Le Thuy
+prop_beach|Biển Mỹ Khê|My Khe Beach|美溪海滩|ミーケービーチ|미케 해변|Playa My Khe
+prop_market|Chợ Bến Thành|Ben Thanh Market|滨城市场|ベンタイン市場|벤타인 시장|Mercado Ben Thanh
+prop_highland|Đỉnh Fansipan|Fansipan Peak|番西邦峰|ファンシーパン|판시판산|Fansipan
+prop_capital|Quảng Trường Ba Đình|Ba Dinh Square|巴亭广场|バーディン広場|바딘 광장|Plaza Ba Dinh`,
+  mid_autumn: `
+ev_gift|Làng Tò He|Toy Figurine Village|面塑村|しんこ細工の村|떡인형 마을|Aldea de figuritas
+ev_mooncake|Tiệm Bánh Dẻo|Snow Skin Mooncakes|冰皮月饼铺|白い月餅の店|찹쌀 월병 가게|Mooncakes blancos
+prop_pagoda|Múa Rối Nước|Water Puppets|水上木偶戏|水上人形劇|수상 인형극|Títeres de agua
+ev_lantern|Thả Hoa Đăng|Floating Lanterns|放河灯|灯籠流し|등불 띄우기|Faroles flotantes
+ev_lantern|Đèn Kéo Quân|Revolving Lantern|走马灯|回り灯籠|주마등|Farol giratorio
+prop_tower|Đài Ngắm Trăng|Moon-Viewing Tower|赏月台|月見台|달맞이 누각|Mirador de la luna
+ev_firework|Dải Ngân Hà|Milky Way|银河|天の川|은하수|Vía Láctea`,
+  halloween: `
+ev_bat|Tháp Chuông Cổ|Old Bell Tower|古钟楼|古い鐘楼|옛 종탑|Campanario viejo
+ev_pumpkin|Mê Cung Ngô|Corn Maze|玉米迷宫|トウモロコシ迷路|옥수수 미로|Laberinto de maíz
+ev_ghost|Đầm Lầy Sương Mù|Misty Swamp|迷雾沼泽|霧の沼|안개 늪|Pantano brumoso
+ev_ghost|Rạp Hát Bỏ Hoang|Abandoned Theatre|废弃剧院|廃劇場|버려진 극장|Teatro abandonado
+ev_haunted|Tiệm Thuốc Phép|Potion Shop|魔药店|魔法薬の店|마법약 가게|Tienda de pociones
+ev_ghost|Vũ Hội Ma|Ghost Ball|幽灵舞会|お化けの舞踏会|유령 무도회|Baile de fantasmas
+ev_haunted|Học Viện Phù Thủy|Witch Academy|女巫学院|魔女学院|마녀 학교|Academia de brujas`,
+};
+
+function eventPack({ id, packId, night }: Holiday, base: LocationPack, board: Board): LocationPack {
+  const rows = [...NAMES[id].trim().split('\n'), ...MORE[id].trim().split('\n')];
+  const name = packId + board.suffix;
+  const ids = new Map(base.tiles.map((tile) => [tile.id, `${name}-${tile.index}`]));
+  let place = 0;
+  const tiles = base.tiles.map((tile): TileDefinition => {
+    const next = ids.get(tile.id)!;
+    if (tile.type !== 'PROPERTY') return { ...tile, id: next };
+    const row = rows[board.places[place++]];
+    const cut = row.indexOf('|');
+    return { ...tile, id: next, name: words(row.slice(cut + 1)), visualKey: row.slice(0, cut) };
+  });
+  const groups = base.groups.map((g, i): PropertyGroupDefinition => {
+    const own = board.groups[i];
+    return { ...g, name: own ? words(own.name) : g.name, colorHex: own?.color ?? g.colorHex, tileIds: g.tileIds.map((x) => ids.get(x) ?? x) };
+  });
+  const title = words(TITLES[id]);
+  return { ...base, id: name, title, subtitle: title, tiles, groups, defaultBoardSkinId: night ? 'festival_night' : base.defaultBoardSkinId };
 }
 
-const BY_PACK = new Map(HOLIDAYS.map((h) => [h.packId, h.id]));
+/** Every event has two maps, on the usual 24-space and 40-space boards, so prices and balance stay the same. */
+export function createHolidayPacks(small: LocationPack, big: LocationPack): Record<string, LocationPack> {
+  return Object.fromEntries(HOLIDAYS.flatMap((h) => [eventPack(h, small, SMALL), eventPack(h, big, BIG)]).map((pack) => [pack.id, pack]));
+}
+
+/** The two maps of an event, smaller first. */
+export const packsOfHoliday = (h: Holiday): readonly string[] => [h.packId + SMALL.suffix, h.packId + BIG.suffix];
+const BY_PACK = new Map(HOLIDAYS.flatMap((h) => packsOfHoliday(h).map((id) => [id, h.id] as const)));
 /** Which holiday a map belongs to, if any. */
 export const holidayOfPack = (packId: string): HolidayId | null => BY_PACK.get(packId) ?? null;

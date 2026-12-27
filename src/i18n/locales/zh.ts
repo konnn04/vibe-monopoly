@@ -2,7 +2,7 @@ import type { Messages } from './vi';
 
 export const zh: Messages = {
   gameName: '大富翁之旅', tagline: '走遍各地，买地建房，成为全场最富有的人。',
-  play: '开始游戏', tabSolo: '人机对战', tabOnline: '好友对战', yourName: '你的名字', 
+  play: '开始游戏', tabSolo: '人机对战', back: '返回', matchOptions: '对局设置', yourName: '你的名字', 
   players: '玩家人数', map: '地图', tilesCount: '{n} 格', mode: '规则',
   modeClassic: '经典', modeClassicHint: '集齐同色地块后才能建房。', modeFestival: '节庆', modeFestivalHint: '停在自己的地上就能建房。集齐 3 组颜色立即获胜。',
   difficulty: '电脑难度', easy: '简单', normal: '普通', hard: '困难', length: '对局长度', lengthShort: '快速，{n} 轮', lengthMedium: '中等，{n} 轮', lengthLong: '长局，{n} 轮',
@@ -115,8 +115,9 @@ export const zh: Messages = {
   keyHelp: "查看快捷键",
   whatsNew: "更新内容",
   credits: '制作名单', creditGame: '创意与制作', creditCode: '程序与美术', creditMusic: '音乐', creditSounds: '音效', creditFonts: '字体', creditAi: '本游戏与 AI 共同制作。',
+  place: '景色',
   weather: '棋盘周围的风雨雷电',
-  holidays: '节日装饰与特效', eventBadge: '活动', eventUntil: '专属地图，开放至{date}', eventPick: '使用此地图', eventPicked: '已选择',
+  holidays: '节日装饰与特效', eventBadge: '活动', eventUntil: '专属地图，开放至{date}', eventPick: '使用此地图',
   houseRules: "自定义规则",
   rulesUsual: "默认规则",
   rulesChanged: "已更改 {n} 项",

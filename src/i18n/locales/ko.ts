@@ -2,7 +2,7 @@ import type { Messages } from './vi';
 
 export const ko: Messages = {
   gameName: '억만장자 여행', tagline: '곳곳을 돌며 땅을 사고 집을 지어 가장 큰 부자가 되세요.',
-  play: '바로 시작', tabSolo: '컴퓨터와 대전', tabOnline: '친구와 대전', yourName: '이름', 
+  play: '바로 시작', tabSolo: '컴퓨터와 대전', back: '뒤로', matchOptions: '게임 설정', yourName: '이름', 
   players: '인원', map: '지도', tilesCount: '{n}칸', mode: '규칙',
   modeClassic: '클래식', modeClassicHint: '같은 색 땅을 모두 모아야 집을 지을 수 있습니다.', modeFestival: '축제', modeFestivalHint: '내 땅에 멈출 때마다 지을 수 있습니다. 색 그룹 3개를 모으면 바로 승리합니다.',
   difficulty: '컴퓨터 난이도', easy: '쉬움', normal: '보통', hard: '어려움', length: '게임 길이', lengthShort: '짧게, {n}라운드', lengthMedium: '보통, {n}라운드', lengthLong: '길게, {n}라운드',
@@ -115,8 +115,9 @@ export const ko: Messages = {
   keyHelp: "단축키 보기",
   whatsNew: "새로운 내용",
   credits: '만든 사람들', creditGame: '기획, 제작', creditCode: '코드, 그림', creditMusic: '음악', creditSounds: '효과음', creditFonts: '글꼴', creditAi: '이 게임은 AI와 함께 만들었습니다.',
+  place: '풍경',
   weather: '게임판 주변의 바람, 비, 번개',
-  holidays: '명절 장식과 효과', eventBadge: '이벤트', eventUntil: '한정 지도, {date}까지', eventPick: '이 지도 선택', eventPicked: '선택됨',
+  holidays: '명절 장식과 효과', eventBadge: '이벤트', eventUntil: '한정 지도, {date}까지', eventPick: '이 지도 선택',
   houseRules: "규칙 설정",
   rulesUsual: "기본 규칙",
   rulesChanged: "{n}개 변경됨",

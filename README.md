@@ -10,7 +10,8 @@ A 3D property-trading board game for the browser and for [Discord Activities](ht
 - **Discord Activity.** Everyone in the same channel lands in one shared room, with their Discord name and picture.
 - **Reconnect.** Drop out and you get your seat back. A bot plays for you in the meantime.
 - **Seven maps.** Boards of 24, 32 and 40 spaces: Vietnam, world cities, famous seas and islands.
-- **Holiday events.** Christmas, New Year, Tet, Mid-Autumn, National Day and more open by themselves, with their own map, music and effects.
+- **Holiday events.** Christmas, New Year, Tet, Mid-Autumn, National Day and more open by themselves, with their own maps (24 or 40 spaces), music and effects.
+- **Eight places to play.** Ha Long Bay, Phu Quoc, Phong Nha – Ke Bang, Ban Gioc Falls, a city, rice fields, hills or the highlands around the board.
 - **Living weather.** Boats, gulls, wind, rain and thunderstorms around the board.
 - **Two rule sets.** Classic, and the faster Festival rules.
 - **3D characters.** A wardrobe to dress your own character, who walks, runs, drives or flies around the board.

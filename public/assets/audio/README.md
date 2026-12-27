@@ -12,6 +12,7 @@
 | `bgm-christmas` | Music during the Christmas event (loops) | 🔹 Default | `bgm-christmas.mp3` (2.7 MB) |
 | `bgm-lunar` | Music during the Tet and New Year events (loops) | 🔹 Default | `bgm-lunar.mp3` (2.8 MB) |
 | `bgm-lantern` | Music during the Mid-Autumn event (loops) | 🔹 Default | `bgm-lantern.mp3` (2.9 MB) |
+| `bgm-halloween` | Music during the Halloween event (loops) | 🔹 Default | `bgm-halloween.mp3` (2.5 MB) |
 | `ui-click` | Pressing a button, picking a space | 🔹 Default | `ui-click.mp3` (2 KB) |
 | `ui-open` | Opening a panel or card | 🔹 Default | `ui-open.mp3` (3 KB) |
 | `ui-error` | An action that is not allowed | 🔹 Default | `ui-error.mp3` (1 KB) |

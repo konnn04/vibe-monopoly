@@ -10,6 +10,7 @@ import { RULESET_REGISTRY } from '../packages/game-core/engine';
 import { LocaleCode, PlayerId, TileDefinition, TileId } from '../packages/game-core/types';
 import { Deed, TileChip, TileImage, useTile } from './Stage';
 import { RulesNote } from './Rules';
+import { PlaceSelect } from './PlaceSelect';
 import { Select } from './Select';
 import { Theater } from './Theater';
 import { Button, Choice, Icon, PlayerFace, PlayerName, Say, Sheet, useMatch, useT } from './shared';
@@ -252,6 +253,7 @@ export function SettingsForm() {
   return (
     <div className="settings">
       <div className="field"><span>{t('language')}</span><LanguagePicker /></div>
+      <PlaceSelect />
       {slider('music')}
       {slider('sfx')}
       <div className="field"><span>{t('speed')}</span>

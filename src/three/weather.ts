@@ -48,7 +48,10 @@ export class Weather {
   private readonly s = new THREE.Vector3();
   private readonly p = new THREE.Vector3();
 
-  /** `snowy` keeps rain away while it snows, `sea` adds gulls and wind over the water. */
+  /** Whether there are waves for the wind to blow over. */
+  water = true;
+
+  /** `snowy` keeps rain away while it snows, `sea` adds birds and wind over the water. */
   constructor(half: number, private readonly night: boolean, private readonly sea: boolean, public snowy: boolean) {
     this.reach = half * 2.3;
     const flat = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
@@ -162,7 +165,7 @@ export class Weather {
     this.drops.instanceMatrix.needsUpdate = true;
 
     this.q.identity();
-    const gusts = this.sea ? Math.round(GUSTS * Math.max(0, this.wind - 0.25) * 1.33 * share) : 0;
+    const gusts = this.sea && this.water ? Math.round(GUSTS * Math.max(0, this.wind - 0.25) * 1.33 * share) : 0;
     for (let i = 0; i < gusts; i++) {
       const g = this.blow[i];
       g.x += g.v * dt * (0.6 + this.wind);

@@ -51,6 +51,7 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
         const { insets: i, s: o } = latest.current;
         board.setLabels(labelsFor(latest.current.t));
         board.setOptions({ follow: o.followCam, low: o.lowGraphics, calm: o.reduceMotion });
+        board.setPlace(o.place);
         board.setHoliday(latest.current.holiday);
         board.setWeather(o.weather);
         board.sync(state);
@@ -79,6 +80,7 @@ export function BoardView({ location, state, insets, onReady, onGone, onUserCame
 
   useEffect(() => scene.current?.setLabels(labelsFor(t)), [s.language]);
   useEffect(() => scene.current?.setOptions({ follow: s.followCam, low: s.lowGraphics, calm: s.reduceMotion }), [s.followCam, s.lowGraphics, s.reduceMotion]);
+  useEffect(() => scene.current?.setPlace(s.place), [s.place]);
   useEffect(() => scene.current?.setHoliday(holiday), [holiday]);
   useEffect(() => { if (scene.current) scene.current.still = still; }, [still]);
   useEffect(() => scene.current?.setWeather(s.weather), [s.weather]);

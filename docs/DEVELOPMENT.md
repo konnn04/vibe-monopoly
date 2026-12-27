@@ -39,9 +39,15 @@ The tests fail if a text or a placeholder is missing.
 
 Add a location pack to `src/packages/game-content/index.ts` and to `LOCATION_PACK_REGISTRY` in the same file. Copy an existing pack with the board size you want. `pnpm test:core` checks the built-in packs; add yours to its list.
 
+## Add surroundings for the board
+
+1. Add an id and its six names in `src/game/places.ts`.
+2. In `src/three/backdrop.ts`, add its ground colours for day and night to `LOOKS`, and a method with the same name that places the models. Keep tall models behind the board.
+3. Models are in `src/three/sights.ts`; ground patterns are in `src/three/ground.ts`.
+
 ## Add or preview a holiday event
 
-Dates, maps and names are in `src/packages/game-content/holidays.ts`; models and effects are in `src/three/holiday.ts`; music is chosen in `src/game/events.ts`. While running `pnpm dev`, add a date to the address to see another day, such as `http://localhost:3000/?date=2027-02-06` for Tet. This is ignored in production.
+Each event has a 24-space and a 40-space map. Dates, maps and names are in `src/packages/game-content/holidays.ts`; models and effects are in `src/three/holiday.ts`; music is chosen in `src/game/events.ts`. While running `pnpm dev`, add a date to the address to see another day, such as `http://localhost:3000/?date=2027-02-06` for Tet. This is ignored in production.
 
 ## Change clothes, hair or poses
 

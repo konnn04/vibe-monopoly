@@ -1,5 +1,54 @@
 {
-  "next": [],
+  "next": [
+    {
+      "vi": "Chọn bối cảnh quanh bàn cờ: Hạ Long, Phú Quốc, Phong Nha – Kẻ Bàng, thác Bản Giốc, thành phố, đồng lúa, núi đồi, cao nguyên",
+      "en": "Choose what surrounds the board: Ha Long, Phu Quoc, Phong Nha – Ke Bang, Ban Gioc Falls, a city, rice fields, hills or the highlands",
+      "zh": "可选择棋盘周围的景色：下龙湾、富国岛、峰牙-己榜、板约瀑布、城市、稻田、山丘、高原",
+      "ja": "盤のまわりの景色を選択可能に：ハロン湾、フーコック、フォンニャ＝ケバン、バンゾック滝、都会、田んぼ、山、高原",
+      "ko": "보드 주변 풍경 선택: 하롱베이, 푸꾸옥, 퐁냐께방, 반족 폭포, 도시, 논, 산, 고원",
+      "es": "Elige el paisaje alrededor del tablero: Ha Long, Phu Quoc, Phong Nha-Ke Bang, cataratas Ban Gioc, ciudad, arrozales, colinas o altiplano"
+    },
+    {
+      "vi": "Mỗi ngày lễ có hai bản đồ: 24 ô và 40 ô",
+      "en": "Every holiday event now has two maps, with 24 and 40 spaces",
+      "zh": "每个节日都有两张地图：24 格和 40 格",
+      "ja": "祝日ごとに 24 マスと 40 マスの 2 つのマップを用意",
+      "ko": "모든 명절에 24칸과 40칸 지도 두 가지 제공",
+      "es": "Cada evento festivo tiene dos mapas: de 24 y de 40 casillas"
+    },
+    {
+      "vi": "Ngày lễ mới: Halloween, từ 28/10 đến 1/11, có nhạc riêng",
+      "en": "New event: Halloween, 28 October to 1 November, with its own music",
+      "zh": "新节日：万圣节（10 月 28 日至 11 月 1 日），配有专属音乐",
+      "ja": "新イベント：ハロウィン（10月28日〜11月1日）、専用の音楽つき",
+      "ko": "새 이벤트: 핼러윈 (10월 28일~11월 1일), 전용 음악 포함",
+      "es": "Nuevo evento: Halloween, del 28 de octubre al 1 de noviembre, con música propia"
+    },
+    {
+      "vi": "Tết có múa lân trên bàn cờ và thuyền rồng chạy quanh",
+      "en": "Tet brings dancing lions and a dragon boat around the board",
+      "zh": "春节新增舞狮和环绕棋盘的龙舟",
+      "ja": "テトに獅子舞と盤のまわりを進むドラゴンボートが登場",
+      "ko": "뗏에 사자춤과 보드를 도는 용선 추가",
+      "es": "En el Tet hay danza del león y un barco dragón alrededor del tablero"
+    },
+    {
+      "vi": "Menu gọn hơn, các tùy chỉnh trận đấu nằm ở trang riêng",
+      "en": "A simpler menu, with match options on a page of their own",
+      "zh": "菜单更简洁，对局设置移到单独页面",
+      "ja": "メニューをすっきりさせ、対戦の設定を別ページに",
+      "ko": "메뉴를 간단하게 하고 게임 설정을 따로 분리",
+      "es": "Menú más sencillo, con las opciones de la partida en su propia página"
+    },
+    {
+      "vi": "Nhân vật trên bàn cờ nhỏ hơn, dễ nhìn ô đất hơn",
+      "en": "Smaller characters on the board, so spaces are easier to see",
+      "zh": "棋盘上的角色更小，地块更清楚",
+      "ja": "盤上のキャラクターを小さくしてマスを見やすく",
+      "ko": "보드 위 캐릭터를 줄여 칸이 더 잘 보임",
+      "es": "Personajes más pequeños en el tablero para ver mejor las casillas"
+    }
+  ],
   "releases": [
     {
       "version": "1.5.0",

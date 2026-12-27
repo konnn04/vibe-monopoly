@@ -27,7 +27,7 @@ if (typeof window !== 'undefined') {
 }
 
 /** Event maps can be chosen only while their event is on. */
-export const packOpen = (id: string): boolean => holidayOfPack(id) === null || event.get().holiday?.packId === id;
+export const packOpen = (id: string): boolean => holidayOfPack(id) === null || event.get().holiday?.id === holidayOfPack(id);
 
 /** Maps to choose from, the event's own first. */
 export const openPacks = (): LocationPack[] => {
@@ -42,5 +42,5 @@ export function useHoliday(packId: string): HolidayId | null {
   return holidays ? holidayOfPack(packId) ?? holiday?.id ?? null : null;
 }
 
-const MUSIC: Partial<Record<HolidayId, SoundName>> = { christmas: 'bgm-christmas', new_year: 'bgm-lunar', tet: 'bgm-lunar', mid_autumn: 'bgm-lantern' };
+const MUSIC: Partial<Record<HolidayId, SoundName>> = { christmas: 'bgm-christmas', new_year: 'bgm-lunar', tet: 'bgm-lunar', mid_autumn: 'bgm-lantern', halloween: 'bgm-halloween' };
 export const holidayMusic = (id: HolidayId | null): SoundName | undefined => (id ? MUSIC[id] : undefined);

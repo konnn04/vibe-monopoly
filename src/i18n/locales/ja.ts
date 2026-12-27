@@ -2,7 +2,7 @@ import type { Messages } from './vi';
 
 export const ja: Messages = {
   gameName: '億万長者の旅', tagline: '各地をめぐり、土地を買い、家を建てて一番のお金持ちを目指そう。',
-  play: 'すぐに遊ぶ', tabSolo: 'CPUと対戦', tabOnline: '友だちと対戦', yourName: 'あなたの名前', 
+  play: 'すぐに遊ぶ', tabSolo: 'CPUと対戦', back: '戻る', matchOptions: '対戦の設定', yourName: 'あなたの名前', 
   players: '人数', map: 'マップ', tilesCount: '{n} マス', mode: 'ルール',
   modeClassic: 'クラシック', modeClassicHint: '同じ色の土地をそろえると家を建てられます。', modeFestival: 'フェスティバル', modeFestivalHint: '自分の土地に止まるたびに建てられます。3色そろえるとその場で勝利です。',
   difficulty: 'CPUの強さ', easy: 'やさしい', normal: 'ふつう', hard: 'むずかしい', length: '試合の長さ', lengthShort: '短め {n} 周', lengthMedium: 'ふつう {n} 周', lengthLong: '長め {n} 周',
@@ -115,8 +115,9 @@ export const ja: Messages = {
   keyHelp: "キー操作を表示",
   whatsNew: "更新内容",
   credits: 'クレジット', creditGame: '企画・制作', creditCode: 'プログラム・絵', creditMusic: '音楽', creditSounds: '効果音', creditFonts: 'フォント', creditAi: 'このゲームは AI と一緒に作りました。',
+  place: '景色',
   weather: '盤のまわりの風・雨・雷',
-  holidays: '祝日の飾りと演出', eventBadge: 'イベント', eventUntil: '限定マップ、{date}まで', eventPick: 'このマップにする', eventPicked: '選択中',
+  holidays: '祝日の飾りと演出', eventBadge: 'イベント', eventUntil: '限定マップ、{date}まで', eventPick: 'このマップにする',
   houseRules: "ルール設定",
   rulesUsual: "標準ルール",
   rulesChanged: "{n} 件変更",

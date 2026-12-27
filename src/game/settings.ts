@@ -1,5 +1,6 @@
 import { detectLocale } from '../i18n';
 import { LocaleCode } from '../packages/game-core/types';
+import { isPlace, PlaceId } from './places';
 import { createStore } from './store';
 
 export type Speed = 'slow' | 'normal' | 'fast';
@@ -17,6 +18,8 @@ export interface Settings {
   reduceMotion: boolean;
   /** Decoration and effects while a holiday event is on, or on an event map. */
   holidays: boolean;
+  /** What lies around the board. */
+  place: PlaceId;
   /** Wind, rain and storms around the board. */
   weather: boolean;
   /** Short advice during a match. */
@@ -43,6 +46,7 @@ function load(): Settings {
     lowGraphics: false,
     reduceMotion: false,
     holidays: true,
+    place: 'halong',
     weather: true,
     hints: true,
     fullscreen: true,
@@ -51,7 +55,9 @@ function load(): Settings {
   defaults.language = detectLocale();
   defaults.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const saved = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    if (!isPlace(saved.place)) saved.place = defaults.place;
+    return saved;
   } catch {
     return defaults;
   }

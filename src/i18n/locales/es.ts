@@ -2,7 +2,7 @@ import type { Messages } from './vi';
 
 export const es: Messages = {
   gameName: 'Magnate', tagline: 'Recorre el tablero, compra terrenos, construye y acaba siendo la persona más rica.',
-  play: 'Jugar ahora', tabSolo: 'Contra bots', tabOnline: 'Con amigos', yourName: 'Tu nombre', 
+  play: 'Jugar ahora', tabSolo: 'Contra bots', back: 'Atrás', matchOptions: 'Opciones de la partida', yourName: 'Tu nombre', 
   players: 'Jugadores', map: 'Mapa', tilesCount: '{n} casillas', mode: 'Reglas',
   modeClassic: 'Clásico', modeClassicHint: 'Completa un grupo de color para poder construir.', modeFestival: 'Festival', modeFestivalHint: 'Construye al parar en tu terreno. Con 3 grupos de color ganas al instante.',
   difficulty: 'Nivel de los bots', easy: 'Fácil', normal: 'Normal', hard: 'Difícil', length: 'Duración', lengthShort: 'Rápida, {n} rondas', lengthMedium: 'Media, {n} rondas', lengthLong: 'Larga, {n} rondas',
@@ -115,8 +115,9 @@ export const es: Messages = {
   keyHelp: "Ver los atajos",
   whatsNew: "Novedades",
   credits: 'Créditos', creditGame: 'Idea y producción', creditCode: 'Código y arte', creditMusic: 'Música', creditSounds: 'Sonidos', creditFonts: 'Tipografías', creditAi: 'Este juego se hizo junto con IA.',
+  place: 'Paisaje',
   weather: 'Viento, lluvia y tormentas alrededor del tablero',
-  holidays: 'Decoración y efectos festivos', eventBadge: 'Evento', eventUntil: 'Mapa especial, hasta el {date}', eventPick: 'Usar este mapa', eventPicked: 'Elegido',
+  holidays: 'Decoración y efectos festivos', eventBadge: 'Evento', eventUntil: 'Mapa especial, hasta el {date}', eventPick: 'Usar este mapa',
   houseRules: "Reglas de la casa",
   rulesUsual: "Reglas normales",
   rulesChanged: "{n} cambiadas",

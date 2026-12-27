@@ -11,15 +11,16 @@ import { settings } from '../game/settings';
 import { useStore } from '../game/store';
 import { MessageKey } from '../i18n';
 import { BOT_NAMES, LOCATION_PACK_REGISTRY, TOKEN_CATALOGUE } from '../packages/game-content';
-import { holidayOfPack } from '../packages/game-content/holidays';
+import { holidayOfPack, packsOfHoliday } from '../packages/game-content/holidays';
 import { loadCustomAvatarDataUrl, saveCustomAvatarDataUrl } from '../packages/game-client/storage';
 import { CLASSIC_RULESET, DEFAULT_RULES_OPTIONS } from '../packages/game-core/engine';
 import { SeededRandomSource } from '../packages/game-core/rng';
 import { BotDifficulty, GameConfig, GameState, LocaleCode, PlayerSetupInput } from '../packages/game-core/types';
 import { BoardView } from './BoardView';
 import { MapArt, MapPicker } from './MapPicker';
-import { HowTo, LanguagePicker, SettingsForm, Toggle } from './Panels';
+import { HowTo, LanguagePicker, SettingsForm } from './Panels';
 import { PhotoEditor } from './PhotoEditor';
+import { PlaceSelect } from './PlaceSelect';
 import { RulesNote, RulesSheet } from './Rules';
 import { Select } from './Select';
 import { Button, Choice, Face, Icon, Sheet, tokenImage, useT } from './shared';
@@ -134,23 +135,25 @@ function DiscordNote() {
   return <p className="hint" role="status">{text}</p>;
 }
 
-/** Today's holiday event: its map to pick, and a switch for the decoration. */
+/** Today's holiday event and its two maps to pick from. */
 function EventNote({ pack, onPick }: { pack: string; onPick: (id: string) => void }) {
   const { holiday, last } = useStore(event);
-  const { holidays, language } = useStore(settings);
+  const { language } = useStore(settings);
   const t = useT();
   if (!holiday || !last) return null;
-  const own = LOCATION_PACK_REGISTRY[holiday.packId];
+  const own = packsOfHoliday(holiday).map((id) => LOCATION_PACK_REGISTRY[id]);
   const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(last);
   return (
     <div className="event">
-      <img src={imageUrl(`tiles/${own.tiles[23].visualKey}`)} alt="" />
-      <p><b>{t.text(own.title)}</b><small>{t('eventUntil', { date })}</small></p>
-      <Button look="gold" disabled={pack === own.id} onClick={() => onPick(own.id)}>{t(pack === own.id ? 'eventPicked' : 'eventPick')}</Button>
-      <Toggle label={t('holidays')} value={holidays} onChange={(v) => settings.set({ holidays: v })} />
+      <img src={imageUrl(`tiles/${own[0].tiles[23].visualKey}`)} alt="" />
+      <p><b>{t.text(own[0].title)}</b><small>{t('eventUntil', { date })}</small></p>
+      <Choice label={t('eventPick')} value={pack} onChange={onPick} options={own.map((p) => ({ value: p.id, label: t('tilesCount', { n: p.tiles.length }) }))} />
     </div>
   );
 }
+
+/** The menu shows one thing at a time: play, then how, then the match, and its finer options only when asked for. */
+type Page = 'home' | 'how' | 'solo' | 'create' | 'join' | 'options';
 
 export function Title({ onPlay }: { onPlay: (config: GameConfig, players: PlayerSetupInput[]) => void }) {
   const t = useT();
@@ -158,7 +161,9 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const { room, busy } = useStore(online);
   const [setup, setSetup] = useState(loadSetup);
   const [photo, setPhoto] = useState<string | null>(null);
-  const [tab, setTab] = useState<'solo' | 'online'>(room || inDiscord ? 'online' : 'solo');
+  const [page, setPage] = useState<Page>(inDiscord ? 'how' : 'home');
+  /** The match page to go back to from the options. */
+  const [match, setMatch] = useState<'solo' | 'create'>('solo');
   const [sheet, setSheet] = useState<'wardrobe' | 'map' | 'photo' | 'settings' | 'howTo' | 'rules' | null>(null);
   const [code, setCode] = useState('');
   const [old, setOld] = useState(() => (inDiscord ? null : savedSeat()));
@@ -212,16 +217,40 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
   const blocked = inDiscord && (dc.status !== 'ready' || dc.table === 'playing');
   const background = imageUrl('ui/title-background');
   const logo = imageUrl('ui/logo');
-  const bots = tab === 'solo';
+  const bots = match === 'solo';
+  /** The square board stands on a table, with nothing around it. */
+  const surroundings = setup.skin !== 'classic_square';
+  const go = (to: Page) => {
+    void play('ui-click');
+    online.set({ ...online.get(), error: null });
+    if (to === 'solo' || to === 'create') setMatch(to);
+    setPage(to);
+  };
+  const back: Record<Page, Page> = { home: 'home', how: 'home', solo: 'how', create: 'how', join: 'how', options: match };
+  const heading: Partial<Record<Page, MessageKey>> = { solo: 'tabSolo', create: 'createRoom', join: 'joinRoom', options: 'matchOptions' };
+  const title = room ? undefined : heading[page];
+  const level = t(setup.difficulty.toLowerCase() as 'easy');
+  const length = t(setup.rounds === 20 ? 'lengthShort' : setup.rounds === 35 ? 'lengthMedium' : 'lengthLong', { n: setup.rounds });
   const changed = changedRules(setup.house).length;
-  const options = (
-    <div className="options">
+  const yourName = !inDiscord && <label className="name"><span>{t('yourName')}</span><input value={setup.name} maxLength={16} placeholder={NICK[language]} onChange={(e) => change({ name: e.target.value })} /></label>;
+  const matchPage = (
+    <>
+      {yourName}
       <EventNote pack={setup.pack} onPick={pickMap} />
       <button type="button" className="map-button" onClick={() => { void play('ui-click'); setSheet('map'); }} aria-haspopup="dialog">
         <MapArt pack={LOCATION_PACK_REGISTRY[setup.pack]} />
         <span className="select-text"><small>{t('map')}</small><b>{t.text(LOCATION_PACK_REGISTRY[setup.pack].title)}</b><small>{t('tilesCount', { n: LOCATION_PACK_REGISTRY[setup.pack].tiles.length })}</small></span>
         <Icon name="down" />
       </button>
+      <button type="button" className="map-button more-button" onClick={() => go('options')}>
+        <Icon name="gear" />
+        <span className="select-text"><b>{t('matchOptions')}</b><small>{[t('seatsCount', { n: setup.players }), bots && level, length, changed > 0 && t('rulesChanged', { n: changed })].filter(Boolean).join(' · ')}</small></span>
+        <Icon name="down" />
+      </button>
+    </>
+  );
+  const options = (
+    <div className="options">
       <Select label={t('players')} icon={<Icon name="people" />} value={setup.players} onChange={(players) => change({ players })}
         options={[2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: t('seatsCount', { n }), note: bots ? t('botsCount', { n: n - 1 }) : undefined }))} />
       {bots && <Select label={t('difficulty')} icon={<Icon name="brain" />} value={setup.difficulty} onChange={(difficulty) => change({ difficulty })}
@@ -232,7 +261,8 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
         options={[{ value: 'festival', label: t('modeFestival'), note: t('modeFestivalHint') }, { value: 'classic', label: t('modeClassic'), note: t('modeClassicHint') }]} />
       <Select label={t('theme')} icon={<Icon name="sun" />} value={setup.skin} onChange={(s) => change({ skin: s })}
         options={[{ value: 'diamond_isometric', label: t('themeDay') }, { value: 'festival_night', label: t('themeNight') }, { value: 'classic_square', label: t('themeSquare') }]} />
-      <button type="button" className={`map-button rules-button ${bots ? "half" : ""}`} onClick={() => { void play('ui-click'); setSheet('rules'); }} aria-haspopup="dialog">
+      {surroundings && <PlaceSelect />}
+      <button type="button" className={`map-button rules-button ${bots !== surroundings ? "half" : ""}`} onClick={() => { void play('ui-click'); setSheet('rules'); }} aria-haspopup="dialog">
         <Icon name="gear" />
         <span className="select-text"><small>{t('houseRules')}</small><b>{changed ? t('rulesChanged', { n: changed }) : t('rulesUsual')}</b></span>
         <Icon name="down" />
@@ -250,37 +280,50 @@ export function Title({ onPlay }: { onPlay: (config: GameConfig, players: Player
         {!room && <Button look="gold" onClick={() => setSheet('wardrobe')}><Icon name="shirt" />{t('dressUp')}</Button>}
       </section>
       <main className="setup">
-        <div className="setup-head">
-          {logo ? <img className="logo" src={logo} alt={t('gameName')} /> : <h1>{t('gameName')}</h1>}
-          <p>{t('tagline')}</p>
-        </div>
+        {title ? (
+          <div className="setup-head sub">
+            <button type="button" aria-label={t('back')} onClick={() => go(back[page])}><Icon name="down" /></button>
+            <h1>{t(title)}</h1>
+          </div>
+        ) : (
+          <div className="setup-head">
+            {logo ? <img className="logo" src={logo} alt={t('gameName')} /> : <h1>{t('gameName')}</h1>}
+            <p>{t('tagline')}</p>
+          </div>
+        )}
         <div className="setup-body">
-          {room ? <Lobby /> : (
+          {room ? <Lobby /> : page === 'home' || page === 'how' ? (
             <>
               {old && (
                 <div className="resume"><p>{t('reconnectTitle', { code: old.roomCode })}</p>
-                  <div className="row"><Button onClick={() => { forgetSeat(); setOld(null); }}>{t('dismiss')}</Button><Button look="jade" disabled={busy} onClick={() => void resume().then((ok) => { if (!ok) setOld(savedSeat()); setTab('online'); })}>{t('reconnect')}</Button></div>
+                  <div className="row"><Button onClick={() => { forgetSeat(); setOld(null); }}>{t('dismiss')}</Button><Button look="jade" disabled={busy} onClick={() => void resume().then((ok) => { if (!ok) setOld(savedSeat()); })}>{t('reconnect')}</Button></div>
                 </div>
               )}
-              {!inDiscord && <label className="name"><span>{t('yourName')}</span><input value={setup.name} maxLength={16} placeholder={NICK[language]} onChange={(e) => change({ name: e.target.value })} /></label>}
-              <Choice label={t('play')} value={tab} onChange={setTab} options={[{ value: 'solo', label: t('tabSolo') }, { value: 'online', label: t('tabOnline') }]} />
-              {tab === 'online' && inDiscord && <DiscordNote />}
-              {tab === 'online' && !inDiscord && (
-                <form className="join" onSubmit={(e) => { e.preventDefault(); void joinRoom(who(), code); }}>
-                  <label><span>{t('roomCodeHint')}</span><input inputMode="numeric" value={code} maxLength={6} placeholder="000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
-                  <button type="submit" className="btn jade" disabled={busy || code.length !== 6}>{t('joinRoom')}</button>
-                </form>
+              {inDiscord && <DiscordNote />}
+              <ErrorLine />
+              {page === 'home' ? <Button look="red" big onClick={() => go('how')}>{t('play')}</Button> : (
+                <div className="ways">
+                  <button type="button" onClick={() => go('solo')}><Icon name="brain" /><b>{t('tabSolo')}</b></button>
+                  {/* In Discord the channel has one table: sit down at it, or set one up. */}
+                  <button type="button" disabled={busy || blocked} onClick={() => (inDiscord && dc.table === 'open' ? openRoom() : go('create'))}><Icon name="people" /><b>{t(busy ? 'connecting' : inDiscord && dc.table === 'open' ? 'joinRoom' : 'createRoom')}</b></button>
+                  {!inDiscord && <button type="button" onClick={() => go('join')}><Icon name="arrow" /><b>{t('joinRoom')}</b></button>}
+                </div>
               )}
-              {tab === 'online' && <ErrorLine />}
-              {options}
             </>
-          )}
+          ) : page === 'options' ? options : page === 'join' ? (
+            <form className="join" id="join" onSubmit={(e) => { e.preventDefault(); void joinRoom(who(), code); }}>
+              {yourName}
+              <label><span>{t('roomCodeHint')}</span><input inputMode="numeric" autoFocus value={code} maxLength={6} placeholder="000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></label>
+              <ErrorLine />
+            </form>
+          ) : <>{matchPage}{page === 'create' && <ErrorLine />}</>}
         </div>
-        {!room && (
+        {title && (
           <div className="setup-foot">
-            {tab === 'solo'
-              ? <Button look="red" big onClick={() => { const m = buildMatch({ ...setup, name: dc.name || setup.name }, language, photo); onPlay(m.config, m.players); }}>{t('play')}</Button>
-              : <Button look="red" big disabled={busy || blocked} onClick={openRoom}>{t(busy ? 'connecting' : dc.table ? 'joinRoom' : 'createRoom')}</Button>}
+            {page === 'solo' && <Button look="red" big onClick={() => { const m = buildMatch({ ...setup, name: dc.name || setup.name }, language, photo); onPlay(m.config, m.players); }}>{t('startMatch')}</Button>}
+            {page === 'create' && <Button look="red" big disabled={busy || blocked} onClick={openRoom}>{t(busy ? 'connecting' : 'createRoom')}</Button>}
+            {page === 'join' && <button type="submit" form="join" className="btn red big" disabled={busy || code.length !== 6}>{t(busy ? 'connecting' : 'joinRoom')}</button>}
+            {page === 'options' && <Button look="jade" big onClick={() => go(match)}>{t('done')}</Button>}
           </div>
         )}
         <nav>

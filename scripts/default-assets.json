@@ -83,5 +83,10 @@
  "audio/trade.mp3": "148307e366e6",
  "audio/bankrupt.mp3": "b47901d15d59",
  "audio/firecracker.mp3": "99079017123a",
- "audio/win.mp3": "a652acf1e120"
+ "audio/win.mp3": "a652acf1e120",
+ "images/tiles/ev_pumpkin.svg": "6ef763c13e35",
+ "images/tiles/ev_ghost.svg": "f2ce9150200e",
+ "images/tiles/ev_bat.svg": "fd6560771d8f",
+ "images/tiles/ev_haunted.svg": "55146129ed47",
+ "audio/bgm-halloween.mp3": "3fb07bbda712"
 }

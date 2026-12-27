@@ -62,6 +62,10 @@ These can stay empty: the game draws its own.
 | `ev_drum` | Holiday events. Drum: lion dance, parade, bronze drum | 🔹 Default | `ev_drum.svg` (1 KB) |
 | `ev_flag` | Holiday events. National flag: Lung Cu, Hanoi flag tower | 🔹 Default | `ev_flag.svg` (1 KB) |
 | `ev_lantern` | Holiday events. Star lantern: Mid-Autumn | 🔹 Default | `ev_lantern.svg` (1 KB) |
+| `ev_pumpkin` | Holiday events. Carved pumpkin: pumpkin patch, corn maze | 🔹 Default | `ev_pumpkin.svg` (1 KB) |
+| `ev_ghost` | Holiday events. Ghost: haunted forest, old graveyard, ghost ship | 🔹 Default | `ev_ghost.svg` (1 KB) |
+| `ev_bat` | Holiday events. Bats in front of the moon: bat cave, Transylvania | 🔹 Default | `ev_bat.svg` (1 KB) |
+| `ev_haunted` | Holiday events. Haunted house: witch, Salem, Castle of Night | 🔹 Default | `ev_haunted.svg` (1 KB) |
 <!-- /auto:tiles -->
 
 ## `cards/`: pictures on cards, 256×256 or larger

@@ -2,7 +2,7 @@
 
 ## Music
 
-`bgm-game`, `bgm-christmas`, `bgm-lunar` and `bgm-lantern` were made by the project's author with [Suno](https://suno.com).
+`bgm-game`, `bgm-christmas`, `bgm-lunar`, `bgm-lantern` and `bgm-halloween` were made by the project's author with [Suno](https://suno.com).
 
 ## Recorded sounds
 

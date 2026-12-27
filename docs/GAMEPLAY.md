@@ -72,25 +72,34 @@ On both, the festival space raises a property's rent by one step each time, up t
 
 ## Holiday events
 
-An event opens by itself for five days, going by the date in Vietnam. Its map appears first in the map list and is never forced on anyone.
+An event opens by itself for five days, going by the date in Vietnam. It has two maps, with 24 and 40 spaces. They appear first in the map list and are never forced on anyone.
 
 | Event | Days | Around the board |
 | --- | --- | --- |
 | Christmas | 23 to 27 December | Snow that settles and can be ploughed with the pointer, Santa's sleigh |
 | New Year | 31 December to 4 January | Fireworks, balloons, night scene |
-| Tet | Lunar New Year's Eve to the 4th day | Blossom petals, firecrackers, red envelopes, fireworks |
+| Tet | Lunar New Year's Eve to the 4th day | Two dancing lions, a dragon boat, blossom petals, firecrackers, red envelopes, fireworks |
 | Hung Kings' Festival | Two days either side of the 10th of the 3rd lunar month | Bronze drum, festival flags, falling leaves |
 | Reunification and Labour Day | 29 April to 3 May | Flags, confetti, fireworks |
 | National Day | 31 August to 4 September | Flags, fireworks |
 | Mid-Autumn | Two days either side of the 15th of the 8th lunar month | Star lanterns, sky lanterns, night scene |
+| Halloween | 28 October to 1 November | Carved pumpkins that flicker, gravestones, bats, drifting ghosts, night scene |
 
-Lunar dates follow the Vietnamese calendar. If two events overlap, the holiday nearest to today wins. Players can turn decoration, effects and holiday music off on the title screen or in the settings.
+Lunar dates follow the Vietnamese calendar. If two events overlap, the holiday nearest to today wins. Players can turn decoration, effects and holiday music off in the settings.
 
 ## News and hints
 
 The whole table sees a band across the screen when someone hosts a festival, completes a colour group, opens a hotel or goes bankrupt. For festivals and hotels it shows the rent rising from the old amount to the new one. A festival also puts a lantern gate on its space, larger with each multiplier.
 
 After you complete a colour group, a card lists what it gives you. Short hints appear when they fit the moment, each once per match, and close by themselves. Turn them off in the settings.
+
+## Scenery
+
+Each player picks what lies around the board, in the match options or, during a match, in the settings. It changes only their own screen, never the rules.
+
+Ha Long Bay, Phu Quoc Beach, Phong Nha – Ke Bang, Ban Gioc Falls, City, Rice Fields, Hills and Terraces, and Central Highlands.
+
+The square board stands on a table, so it has no surroundings. Tet's dragon boat sails only where there is water.
 
 ## Weather
 
@@ -120,4 +129,4 @@ The game works upright and sideways. On Android, turning the phone sideways fill
 - **Length:** 20, 35 or 80 rounds.
 - **Board style:** daytime, festival night or classic square.
 - **Bots:** easy, normal or hard. Bots fill every seat a person does not take.
-- **Settings:** animation speed, music and sound volume, camera follow, holiday decoration, weather, hints, simpler graphics, reduced motion.
+- **Settings:** animation speed, music and sound volume, camera follow, scenery, holiday decoration, weather, hints, simpler graphics, reduced motion.

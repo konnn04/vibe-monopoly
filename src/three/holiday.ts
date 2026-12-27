@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { HolidayId } from '../packages/game-content/holidays';
 import { SantaFlight, TetParty } from './flyby';
 import { Kit, mesh, paint } from './kit';
+import { TetParade } from './parade';
 import { SnowCover } from './snow';
+import { SpookParty } from './spook';
 
 type Vec = [number, number, number];
 
@@ -168,6 +170,35 @@ function firecrackers(k: Kit, at: Vec, h: number): void {
   });
 }
 
+/** Carved pumpkin; its glowing face is added by SpookParty. */
+function pumpkin(k: Kit, at: Vec, s: number): void {
+  k.group(at, 0, s, () => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      k.ball(0.33, i % 2 ? '#e8701c' : '#f5862a', { at: [Math.cos(a) * 0.24, 0.42, Math.sin(a) * 0.24], scale: [0.95, 1.22, 0.95] }, 2);
+    }
+    k.cyl(0.06, 0.1, 0.3, '#4f8f45', { at: [0.03, 0.9, 0], rot: [0, 0, -0.25] }, 6);
+  });
+}
+
+function gravestone(k: Kit, at: Vec, s: number, lean: number): void {
+  k.group(at, lean, s, () => {
+    k.box(0.86, 0.12, 0.42, '#6d7488', { at: [0, 0.06, 0] });
+    k.box(0.64, 0.7, 0.18, '#9aa2b5', { at: [0, 0.45, 0], rot: [0, 0, lean * 0.3] });
+    k.cyl(0.32, 0.32, 0.18, '#9aa2b5', { at: [-lean * 0.1, 0.8, 0], rot: [Math.PI / 2, 0, 0] }, 16);
+    k.box(0.07, 0.36, 0.03, '#6d7488', { at: [0, 0.66, 0.1] });
+    k.box(0.24, 0.07, 0.03, '#6d7488', { at: [0, 0.72, 0.1] });
+  });
+}
+
+function deadTree(k: Kit, at: Vec, s: number): void {
+  k.group(at, 0.3, s, () => {
+    const bark = '#4a3a52';
+    k.cyl(0.11, 0.2, 1.3, bark, { at: [0, 0.65, 0] }, 7);
+    [[0.32, 1.45, 0.75, 0.9], [-0.34, 1.35, -0.8, 0.95], [0.05, 1.7, 0.1, 0.8], [0.62, 1.82, 0.2, 0.5], [-0.66, 1.66, -0.15, 0.5], [0.72, 1.55, 1.3, 0.4]].forEach(([x, y, r, h], i) => k.cyl(0.03, i < 3 ? 0.08 : 0.045, h, bark, { at: [x, y, (i % 2) * 0.08], rot: [0, 0, -r] }, 5));
+  });
+}
+
 // ---- where they stand -----------------------------------------------------------------------------
 
 /** Far spots may hold tall things; near ones stay low so they never hide the dice. */
@@ -227,6 +258,14 @@ const DECOR: Record<HolidayId, Placer> = {
     mooncakes(k, c, 0.85);
     drum(k, d, 0.8, '#d5443a', '#fff0d0', '#ffcf4a');
   },
+  halloween(k, [a, b], [c, d]) {
+    deadTree(k, a, 1.15);
+    gravestone(k, shift(a, -1.2, 0.3), 0.95, 0.2);
+    gravestone(k, b, 1.1, 0.15);
+    gravestone(k, shift(b, 0.2, 1.3), 0.85, -0.25);
+    pumpkin(k, c, 1.1);
+    pumpkin(k, d, 1.1);
+  },
 };
 
 // ---- things in the air ----------------------------------------------------------------------------
@@ -238,6 +277,7 @@ const DRIFT: Partial<Record<HolidayId, Drift>> = {
   hung_kings: { colors: ['#8fd06a', '#ffd23f', '#f6f1d0'], shape: 'petal', count: 45, speed: 0.8, size: 1 },
   reunification: { colors: ['#e0392f', '#ffd23f'], shape: 'petal', count: 60, speed: 1.1, size: 0.9 },
   mid_autumn: { colors: ['#ffb14a', '#ff8f3a', '#ffd06a'], shape: 'lantern', count: 18, speed: -0.65, size: 1 },
+  halloween: { colors: ['#e8701c', '#b5522a', '#f0b23a'], shape: 'petal', count: 40, speed: 0.8, size: 0.9 },
 };
 const FIREWORKS: Partial<Record<HolidayId, string[][]>> = {
   new_year: [['#ffcf4a', '#fff3c0'], ['#ff6f8f', '#ffd0dc'], ['#58c7ff', '#d8f3ff'], ['#7be08a', '#e4ffd8'], ['#c08bff', '#efe0ff']],
@@ -259,6 +299,8 @@ export class HolidayDecor {
   readonly snow?: SnowCover;
   private readonly santa?: SantaFlight;
   private readonly party?: TetParty;
+  private readonly parade?: TetParade;
+  private readonly spook?: SpookParty;
   private readonly drift?: THREE.InstancedMesh;
   private readonly flakes: { p: THREE.Vector3; seed: number; v: number }[] = [];
   private readonly sparks?: THREE.InstancedMesh;
@@ -272,8 +314,8 @@ export class HolidayDecor {
   private readonly s = new THREE.Vector3();
   private readonly p = new THREE.Vector3();
 
-  /** `inner` is the width of the lawn, `half` half the board and `turn` its rotation, undone so that every model faces the viewer. */
-  constructor(id: HolidayId, inner: number, half: number, private readonly turn: number, night: boolean, sound: (name: 'santa' | 'firecracker') => void) {
+  /** `inner` is the width of the lawn, `half` half the board and `turn` its rotation, undone so that every model faces the viewer. `sea` is false on a table. */
+  constructor(id: HolidayId, inner: number, half: number, private readonly turn: number, night: boolean, sea: boolean, sound: (name: 'santa' | 'firecracker') => void) {
     this.reach = half * 2.1;
     const k = new Kit();
     k.facing = -turn;
@@ -294,7 +336,14 @@ export class HolidayDecor {
     if (id === 'tet') {
       this.party = new TetParty(half, [new THREE.Vector3(1.6, 0.8, -o), new THREE.Vector3(-o + 0.3, 0.8, 1.6)]);
       this.party.onCrack = () => sound('firecracker');
-      this.group.add(this.party.group);
+      this.parade = new TetParade(inner, half, sea);
+      this.group.add(this.party.group, this.parade.group);
+    }
+    if (id === 'halloween') {
+      // The pumpkins stand on the two near spots; seen by the viewer, those are turned back by the board's rotation.
+      const face = (v: Vec) => { const p = new THREE.Vector3(...v).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn); return [p.x, v[1] + 0.42 * 1.1, p.z, 1.1] as const; };
+      this.spook = new SpookParty(half, turn, [face(spots[2]), face(spots[3])]);
+      this.group.add(this.spook.group);
     }
     this.look = DRIFT[id];
     if (this.look) {
@@ -354,6 +403,8 @@ export class HolidayDecor {
       this.santa!.update(dt, time, calm);
     }
     this.party?.update(dt, time, calm, low);
+    this.parade?.update(dt, time, calm);
+    this.spook?.update(time, calm, low);
     if (this.drift && this.look) {
       const n = Math.round((calm ? 0 : low ? this.look.count / 3 : this.look.count) * this.fall);
       const { shape, size } = this.look;
