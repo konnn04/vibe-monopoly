@@ -491,7 +491,11 @@ export class BoardScene implements BoardApi {
     const hotel = level === 5;
     const key = `${owner}${hotel}`;
     let geo = this.buildingGeo.get(key);
-    if (!geo) this.buildingGeo.set(key, (geo = building(SEAT_COLORS[owner], hotel)));
+    if (!geo) {
+      geo = building(SEAT_COLORS[owner], hotel);
+      if (hotel) geo.scale(0.82, 0.82, 0.82);
+      this.buildingGeo.set(key, geo);
+    }
     const count = hotel ? 1 : level;
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(geo, paint);
@@ -510,6 +514,7 @@ export class BoardScene implements BoardApi {
         void this.tween(0.55, (k) => m.scale.set(1 + (1 - k) * 0.4 - (1 - k), Math.max(0.01, k), 1 + (1 - k) * 0.4 - (1 - k)), outBack);
       }
     }
+    this.seeThrough();
   }
 
   private spotPoint(index: number, dx = 0, dz = 0): THREE.Vector3 {
@@ -1038,10 +1043,21 @@ export class BoardScene implements BoardApi {
     this.goal.zoom = THREE.MathUtils.clamp(this.goal.zoom * Math.exp(-e.deltaY * 0.0012), 0.8, 3.4);
   };
 
+  private readonly glass = Object.assign(paint.clone(), { transparent: true, opacity: 0.22, depthWrite: false });
+  /** Buildings on the space under the pointer, and on both beside it, fade so that everything printed there can be read. */
+  private seeThrough(): void {
+    const n = this.buildings.length, at = this.hovered;
+    this.buildings.forEach((g, i) => {
+      const near = at !== null && [0, 1, n - 1].includes((i - at + n) % n);
+      g.children.forEach((m) => ((m as THREE.Mesh).material = near ? this.glass : paint));
+    });
+  }
+
   private hover(index: number | null): void {
     if (index === this.hovered) return;
     this.hovered = index;
     this.canvas.style.cursor = index === null ? 'grab' : 'pointer';
+    this.seeThrough();
     this.refreshChoices();
   }
 

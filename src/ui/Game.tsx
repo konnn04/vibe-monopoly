@@ -12,11 +12,13 @@ import { PlayerId, TileId } from '../packages/game-core/types';
 import { prepare } from '../character/Character';
 import { BoardScene, Insets } from '../three/BoardScene';
 import { BoardView } from './BoardView';
+import { Chat } from './Chat';
 import { Coach, Perks } from './Coach';
 import { keyOf, keyTyped } from './keys';
 import { LogPanel, MenuPanel, PlayerPanel, Results, TilePanel, TradePanel } from './Panels';
+import { Absence, Presence } from './Presence';
 import { StageLayer, TileChip, useUpgrade } from './Stage';
-import { Button, Icon, MatchContext, PanelName, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
+import { Button, Icon, MatchContext, PanelName, PlayerFace, PlayerName, Say, useAuto, useCountdown, useMatch, useT } from './shared';
 
 /** Seats run clockwise around the table: left column and right column, top to bottom. */
 const SEATING: Record<number, [number[], number[]]> = {
@@ -61,17 +63,15 @@ function Plate({ id }: { id: PlayerId }) {
     setTimeout(() => setFloats((f) => f.filter((x) => x.key !== key)), 1700);
   }), [session, id]);
   const groups = location.groups.map((g) => ({ g, n: g.tileIds.filter((x) => state.properties[x]?.ownerId === id).length, all: g.tileIds.filter((x) => state.properties[x]).length })).filter((x) => x.n);
-  const away = p.connectionStatus === 'DISCONNECTED_GRACE';
   return (
     <button type="button" data-plate={id} className={`plate ${active ? 'active' : ''} ${p.isBankrupt ? 'gone' : ''}`} style={{ '--c': playerColor(state, id) } as React.CSSProperties} onClick={() => open({ kind: 'player', playerId: id })}>
-      <PlayerFace id={id} size={46} />
+      <span className="plate-face"><PlayerFace id={id} size={46} />{!p.isBankrupt && <Absence id={id} />}</span>
       <span className="plate-text">
         <span className="plate-name">{p.name}{id === view.selfId && <em>{t('you')}</em>}{p.isBot && <em className="bot">{t('bot')}</em>}</span>
         <strong>{p.isBankrupt ? t('bankruptTag') : <CountUp value={p.money} />}</strong>
         <span className="plate-groups">{groups.map(({ g, n, all }) => <i key={g.id} className={n === all ? 'full' : ''} style={{ background: g.colorHex }}>{n}</i>)}</span>
       </span>
       {p.inJail && <span className="badge">{p.jailTurnsRemaining}</span>}
-      {away && <span className="badge away">…</span>}
       {floats.map((f) => <span key={f.key} className={`float ${f.amount > 0 ? 'plus' : 'minus'}`}>{f.amount > 0 ? '+' : '−'}{t.money(Math.abs(f.amount))}</span>)}
     </button>
   );
@@ -99,26 +99,12 @@ function TurnBar() {
 
 /** Ends the turn by itself after a visible countdown, unless the player is looking at something. */
 function EndTurn({ onEnd }: { onEnd: () => void }) {
-  const { view, panel } = useMatch();
+  const { view } = useMatch();
   const t = useT();
-  const { autoEnd } = useStore(settings);
   const upgrade = useUpgrade();
-  const auto = autoEnd && !panel && !upgrade && !view.paused && !view.busy;
+  const auto = useAuto() && !upgrade;
   const total = view.state.extraTurnGranted ? 1.6 : 4;
-  const [left, setLeft] = useState(total);
-  const end = useRef(onEnd);
-  end.current = onEnd;
-  useEffect(() => {
-    setLeft(total);
-    if (!auto) return;
-    const start = Date.now();
-    const timer = setInterval(() => {
-      const rest = total - (Date.now() - start) / 1000;
-      setLeft(rest);
-      if (rest <= 0) { clearInterval(timer); end.current(); }
-    }, 100);
-    return () => clearInterval(timer);
-  }, [auto, view.state.stateVersion]);
+  const left = useCountdown(total, auto, onEnd, view.state.stateVersion);
   const again = view.state.extraTurnGranted;
   return (
     <div className="end">
@@ -283,6 +269,7 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [picked, setPicked] = useState<TileId | null>(null);
   const [ready, setReady] = useState(false);
+  const [chatting, setChatting] = useState(false);
   const [moved, setMoved] = useState(false);
   const [showResults, setShowResults] = useState(true);
   const board = useRef<BoardScene | null>(null);
@@ -335,7 +322,11 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
   useEffect(() => {
     let known = true;
     const last = { k: '', at: 0 };
+    // Buttons that take the focus by themselves must not swallow Enter; one reached with Tab keeps it.
+    let tabbed: Element | null = null;
+    const chats = session.view.get().mode === 'online';
     const down = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') setTimeout(() => (tabbed = document.activeElement));
       const k = keyOf(e, e.target as HTMLElement);
       known = k !== null;
       press(e, k);
@@ -343,6 +334,8 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     const typed = (e: KeyboardEvent) => { if (!known) press(e, keyTyped(e, e.target as HTMLElement)); };
     const press = (e: KeyboardEvent, k: string | null) => {
       if (!k || e.defaultPrevented || document.querySelector('.select-list')) return;
+      const back = document.querySelector<HTMLButtonElement>('[data-back]');
+      if (back) { if (k === 'space' || k === 'enter') { e.preventDefault(); back.click(); } return; }
       const now = live.current;
       const camera = { q: [-0.16, 1], e: [0.16, 1], '+': [0, 1.15], '-': [0, 1 / 1.15] }[k];
       if (camera && !now.panel) { board.current?.nudge(camera[0], camera[1]); return; }
@@ -356,6 +349,11 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
       // The same key closes what it opened.
       const opens: PanelName['kind'] | undefined = ({ a: 'player', t: 'trade', l: 'log', '?': 'menu' } as const)[k];
       if (now.panel) { if (opens === now.panel.kind) open(null); return; }
+      if (k === 'enter' && chats && !(tabbed instanceof HTMLButtonElement && tabbed === document.activeElement)) {
+        e.preventDefault();
+        setChatting(true);
+        return;
+      }
       if (view.finished) return;
       if (k === 'escape') { open({ kind: 'menu' }); return; }
       if (k === '?') { open({ kind: 'menu', tab: 'howTo' }); return; }
@@ -383,7 +381,7 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
     addEventListener('keydown', down);
     addEventListener('keypress', typed);
     return () => { removeEventListener('keydown', down); removeEventListener('keypress', typed); };
-  }, [open, location, view.finished]);
+  }, [open, location, session, view.finished]);
 
   const sideOf = useCallback((index: number) => ((board.current?.screenOf(index)?.x ?? 0) > innerWidth / 2 ? 'right' as const : 'left' as const), []);
 
@@ -411,7 +409,9 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
         {moved && <button type="button" className="recenter" onClick={() => board.current?.recenter()}><Icon name="target" />{t('recenter')}</button>}
         <Coins session={session} />
         {!ready && <div className="loading"><span className="die" />{t('loading')}</div>}
-        {view.mode === 'online' && !connected && <div className="banner">{t('offlineNow')}</div>}
+        {view.mode === 'online' && !connected && <div className="banner"><Icon name="offline" />{t('offlineNow')}</div>}
+        {view.mode === 'online' && connected && <Presence />}
+        {ready && view.mode === 'online' && <Chat open={chatting} onOpen={setChatting} />}
         {panel?.kind === 'tile' && <TilePanel key={panel.tileId} tileId={panel.tileId} />}
         {panel?.kind === 'player' && <PlayerPanel key={panel.playerId} playerId={panel.playerId} />}
         {panel?.kind === 'trade' && <TradePanel playerId={panel.playerId} />}

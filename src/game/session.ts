@@ -169,11 +169,16 @@ export class GameSession {
     this.board?.setRate(rate);
   }
 
+  /** A bot is moving for this player until they say they are back. */
+  private away(): boolean {
+    return this.latest.players.find((p) => p.id === this.options.selfId)?.connectionStatus === 'AWAY';
+  }
+
   // ---- player input ----------------------------------------------------------------------
 
   legal(): readonly GameActionType[] {
     const v = this.view.get();
-    if (!v.idle || v.busy || v.paused) return [];
+    if (!v.idle || v.busy || v.paused || this.away()) return [];
     const rules = RULESET_REGISTRY[v.state.config.rulesetId] ?? RULESET_REGISTRY.classic;
     return rules.getLegalActions(v.state, v.location, v.selfId);
   }

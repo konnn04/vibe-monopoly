@@ -189,4 +189,16 @@ export const NetProbeSchema = z
   })
   .strict();
 
+export const CHAT_MAX = 140;
+/** What someone wrote, on one line and without invisible control characters. */
+export const ChatSchema = z
+  .object({
+    roomCode: z.string().regex(/^\d{6}$/),
+    text: z.string().max(CHAT_MAX * 2).transform((s) => s.replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim()).pipe(z.string().min(1).max(CHAT_MAX)),
+  })
+  .strict();
+export interface ChatLine { readonly id: number; readonly playerId: string; readonly text: string }
+
+/** The player touched something, or came back after being away. */
+export const PlayerActiveSchema = z.object({ roomCode: z.string().regex(/^\d{6}$/) }).strict();
 export const LeaveRoomSchema = z.object({ roomCode: z.string().regex(/^\d{6}$/) }).strict();

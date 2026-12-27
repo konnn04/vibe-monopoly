@@ -7,7 +7,7 @@ import { CardDefinition, OwnableTileDefinition, PlayerId, TileId, TradeProposal 
 import { Actor as Cast, SceneSpec } from '../character/scenes';
 import { Headline, Intro } from './Headline';
 import { Theater } from './Theater';
-import { Button, Icon, PlayerFace, PlayerName, Say, useMatch, useT } from './shared';
+import { Button, Icon, PlayerFace, PlayerName, Say, TimedButton, useMatch, useT } from './shared';
 
 export function useTile(id: TileId): OwnableTileDefinition {
   return getTileById(useMatch().view.location, id) as OwnableTileDefinition;
@@ -108,7 +108,7 @@ function CardStage({ card, playerId, ask }: { card: CardDefinition; playerId: Pl
         <h3>{t.text(card.title)}</h3>
         <p>{t.text(card.body)}</p>
       </div>
-      {ask && <Button look="gold" big autoFocus data-primary disabled={view.busy} onClick={() => session.act({ type: 'ACKNOWLEDGE_CARD' })}>{t('cardOk')}</Button>}
+      {ask && <TimedButton seconds={8} look="gold" big autoFocus data-primary disabled={view.busy} onPress={() => session.act({ type: 'ACKNOWLEDGE_CARD' })}>{t('cardOk')}</TimedButton>}
     </div>
   );
 }
@@ -237,7 +237,7 @@ function UpgradePrompt({ onSkip }: { onSkip: () => void }) {
       <Houses level={up.level + 1} color={playerColor(view.state, view.selfId)} />
       <p>{t('upgradeBody', { from: t.money(up.from), to: t.money(up.to) })}</p>
       <div className="row">
-        <Button hotkey="X" disabled={view.busy} onClick={onSkip}>{t(view.state.extraTurnGranted ? 'rollAgain' : 'endTurn')}</Button>
+        <TimedButton seconds={15} hotkey="X" disabled={view.busy} onPress={onSkip}>{t(view.state.extraTurnGranted ? 'rollAgain' : 'endTurn')}</TimedButton>
         <Button look="jade" big autoFocus data-primary disabled={view.busy} onClick={() => session.act({ type: up.level === 4 ? 'BUILD_HOTEL' : 'BUILD_HOUSE', tileId: up.tile.id })}>
           {t(up.level === 4 ? 'upgradeHotel' : 'upgradeHouse', { amount: t.money(up.tile.buildingCost) })}
         </Button>

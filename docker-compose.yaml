@@ -19,5 +19,5 @@ services:
       # Optional. Checks with Discord that a player really is in the activity.
       - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN:-}
       # Milliseconds before a bot plays for someone who lost connection.
-      - RECONNECT_GRACE_MS=${RECONNECT_GRACE_MS:-60000}
+      - RECONNECT_GRACE_MS=${RECONNECT_GRACE_MS:-30000}
     # The health check is defined in the Dockerfile.

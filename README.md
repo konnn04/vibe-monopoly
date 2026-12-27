@@ -8,7 +8,8 @@ A 3D property-trading board game for the browser and for [Discord Activities](ht
 
 - **Solo or online.** Bots with three difficulty levels, and online rooms with a 6-digit code.
 - **Discord Activity.** Everyone in the same channel lands in one shared room, with their Discord name and picture.
-- **Reconnect.** Drop out and you get your seat back. A bot plays for you in the meantime.
+- **Chat.** Press Enter in an online match to write to the room.
+- **Reconnect.** Drop out and you get your seat back. A bot plays for you after 30 seconds, or after 45 seconds without a move.
 - **Seven maps.** Boards of 24, 32 and 40 spaces: Vietnam, world cities, famous seas and islands.
 - **Holiday events.** Christmas, New Year, Tet, Mid-Autumn, National Day and more open by themselves, with their own maps (24 or 40 spaces), music and effects.
 - **Eight places to play.** Ha Long Bay, Phu Quoc, Phong Nha – Ke Bang, Ban Gioc Falls, a city, rice fields, hills or the highlands around the board.
@@ -53,7 +54,7 @@ Every setting is optional. Copy `.env.example` to `.env` to change one.
 | `DISCORD_CLIENT_SECRET` | empty | Discord client secret. Keep it private |
 | `DISCORD_BOT_TOKEN` | empty | Lets the server check that a player really is in the activity. Keep it private |
 | `PORT` | `3000` | Port the server listens on |
-| `RECONNECT_GRACE_MS` | `60000` | Wait before a bot plays for someone who lost connection |
+| `RECONNECT_GRACE_MS` | `30000` | Wait before a bot plays for someone who lost connection |
 | `ALLOWED_HOSTS` | empty | Extra hostnames for the development server |
 
 ## Commands

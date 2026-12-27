@@ -1,4 +1,4 @@
-import React, { createContext, Fragment, useContext, useEffect, useRef } from 'react';
+import React, { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
 import { portrait } from '../character/studio';
 import { play } from '../game/audio';
 import { playerColor } from '../game/colors';
@@ -100,6 +100,45 @@ export function Say({ text }: { text: Narration }) {
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { look?: 'red' | 'gold' | 'jade' | 'plain' | 'ghost'; big?: boolean; /** Shortcut, shown on the button. Game.tsx presses the button when the key goes down. */ hotkey?: string };
 
+/** Counts down while `on`, then calls `done` once. A new `key` starts over. Returns the seconds left. */
+export function useCountdown(total: number, on: boolean, done: () => void, key: unknown): number {
+  const [left, setLeft] = useState(total);
+  const end = useRef(done);
+  end.current = done;
+  useEffect(() => {
+    setLeft(total);
+    if (!on) return;
+    const start = Date.now();
+    const timer = setInterval(() => {
+      const rest = total - (Date.now() - start) / 1000;
+      setLeft(rest);
+      if (rest <= 0) { clearInterval(timer); end.current(); }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [on, key, total]);
+  return left;
+}
+
+/** Whether buttons may press themselves now: not while the player is looking at something, or away. */
+export function useAuto(): boolean {
+  const { view, panel } = useMatch();
+  const { autoEnd } = useStore(settings);
+  return autoEnd && !panel && view.idle && !view.paused && !view.busy && view.state.players.find((p) => p.id === view.selfId)?.connectionStatus !== 'AWAY';
+}
+
+/** A button that shows how long is left and then presses itself. */
+export function TimedButton({ seconds, onPress, children, className = '', ...rest }: Omit<ButtonProps, 'onClick'> & { seconds: number; onPress: () => void }) {
+  const { view } = useMatch();
+  const auto = useAuto();
+  const left = useCountdown(seconds, auto, onPress, view.state.stateVersion);
+  return (
+    <Button {...rest} className={`timed ${className}`} onClick={onPress}>
+      {auto && <span className="fuse" style={{ transform: `scaleX(${Math.max(0, left / seconds)})` }} />}
+      <span>{children}{auto && ` (${Math.max(1, Math.ceil(left))})`}</span>
+    </Button>
+  );
+}
+
 export const Key = ({ name }: { name: string }) => <kbd aria-hidden="true">{name}</kbd>;
 
 export function Button({ look = 'plain', big, className = '', onClick, hotkey, children, ...rest }: ButtonProps) {
@@ -184,6 +223,9 @@ const ICONS = {
   book: 'M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 17.500h14M9 8h6',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400',
   land: 'M2.500 19h19L15 8.500l-3.500 5.500L9 10.500zM6 6.500a1.500 1.500 0 100-.1',
+  offline: 'M3.500 3.500l17 17M8.600 16.300a5 5 0 016.300-.4M5.200 12.800a10 10 0 014.300-2.500M18.800 12.800a10 10 0 00-4.300-2.500M2 9.200a14.500 14.500 0 014.300-2.900M22 9.200A14.500 14.500 0 0011 5.100M12 19.700v.1',
+  chat: 'M4 5h16v11H11l-5 4v-4H4zM8.500 9.500h7M8.500 12.500h4',
+  moon: 'M20 14.500A8.500 8.500 0 119.500 4 7 7 0 0020 14.500z',
   shirt: 'M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2-7 2-8 0z',
   check: 'M5 12.500l4.500 4.500L19 7.500',
 } as const;

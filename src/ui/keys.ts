@@ -2,7 +2,8 @@ import { MessageKey } from '../i18n';
 
 /** The shortcuts shown in the guide. Buttons name their own key with `hotkey`, so these two must agree. */
 export const SHORTCUTS: readonly (readonly [readonly string[], MessageKey])[] = [
-  [['Space', 'Enter'], 'keyMain'],
+  [['Space'], 'keyMain'],
+  [['Enter'], 'keyChat'],
   [['X'], 'keyOther'],
   [['1', '2', '3'], 'keyBids'],
   [['Y', 'X'], 'keyTrade'],

@@ -39,6 +39,9 @@ export const PACE = {
   gameOver: 1500,
 } as const;
 
+/** How long everyone waits for a connected player who does nothing on their turn, before a bot moves for them. */
+export const AFK_MS = 45_000;
+
 /** Everybody is introduced before the first roll. */
 export const introTime = (players: number): number => 1900 + players * 400;
 

@@ -18,6 +18,9 @@ import {
   JoinRoomSchema,
   KickPlayerSchema,
   LeaveRoomSchema,
+  PlayerActiveSchema,
+  ChatSchema,
+  ChatLine,
   NetProbeSchema,
   ReconnectRoomSchema,
   ToggleReadySchema,
@@ -33,7 +36,7 @@ import {
   GameEngine,
   RULESET_REGISTRY,
 } from './src/packages/game-core/engine';
-import { estimateDuration, introTime, PACE } from './src/packages/game-core/pacing';
+import { AFK_MS as AFK_DEFAULT, estimateDuration, introTime, PACE } from './src/packages/game-core/pacing';
 import { fullSets } from './src/packages/game-core/economy';
 import { SeededRandomSource } from './src/packages/game-core/rng';
 import { validateGameConfig } from './src/packages/game-core/validator';
@@ -77,6 +80,12 @@ interface ServerRoomRuntime {
   lastActivityAt: number;
   /** Finished colour groups at the last move, to leave time for the announcement of a new one. */
   sets?: number;
+  /** Whose move everyone is waiting for, and since when they have done nothing. */
+  waiting?: { key: string; since: number };
+  /** The latest messages, for people who come back. */
+  chat: ChatLine[];
+  /** When each player last wrote, to slow down anyone who floods the room. */
+  wrote: Map<PlayerId, number[]>;
 }
 
 const rooms = new Map<RoomCode, ServerRoomRuntime>();
@@ -150,10 +159,30 @@ function reassignHost(room: ServerRoomRuntime, leavingId: PlayerId): void {
   room.hostPlayerId = next.playerId;
 }
 
+const isAway = (room: ServerRoomRuntime, playerId: PlayerId): boolean => room.engine?.getState().players.find((p) => p.id === playerId)?.connectionStatus === 'AWAY';
+
 function actingPlayer(state: GameState): PlayerId {
   if (state.phase === 'AUCTION' && state.activeAuction) return state.activeAuction.activeBidderId;
   if (state.phase === 'TRADE' && state.activeTrade) return state.activeTrade.toPlayerId;
   return state.activePlayerId;
+}
+
+/** Hands the move to a bot when a connected player does nothing for too long. */
+function watchForAway(io: SocketIOServer, room: ServerRoomRuntime, playerId: PlayerId, shown: readonly GameDomainEvent[]): void {
+  const state = room.engine!.getState();
+  const player = state.players.find((p) => p.id === playerId)!;
+  // Someone who lost connection has a timer of their own.
+  if (player.connectionStatus !== 'CONNECTED') return;
+  const key = `${playerId}:${state.eventSeq}`;
+  if (room.waiting?.key !== key) {
+    const intro = state.turnNumber === 1 && !state.hasRolledThisTurn && !shown.length ? introTime(state.players.length) : 0;
+    room.waiting = { key, since: Date.now() + intro + estimateDuration(shown) };
+  }
+  room.botTimer = setTimeout(() => {
+    room.engine!.setPlayerConnectionStatus(playerId, 'AWAY');
+    io.to(room.code).emit('game:snapshot', room.engine!.getState());
+    scheduleServerBotStep(io, room);
+  }, room.waiting.since + AFK_MS - Date.now());
 }
 
 /**
@@ -186,7 +215,9 @@ function scheduleServerBotStep(
         : state.activePlayerId;
 
   const actor = state.players.find((p) => p.id === actorId);
-  if (!actor || (!actor.isBot && actor.connectionStatus !== 'BOT_TAKEOVER')) {
+  if (!actor) return;
+  if (!actor.isBot && !/^(BOT_TAKEOVER|AWAY)$/.test(actor.connectionStatus)) {
+    watchForAway(io, room, actor.id, shown);
     return;
   }
 
@@ -194,7 +225,8 @@ function scheduleServerBotStep(
   const sets = state.players.reduce((n, p) => n + fullSets(state, location, p.id).length, 0);
   const news = Math.max(0, sets - (room.sets ?? 0)) * PACE.set;
   room.sets = sets;
-  const intro = state.turnNumber === 1 && !state.hasRolledThisTurn && !shown.length ? introTime(state.players.length) : 0;
+  // Once someone has been waited for, the introduction is over.
+  const intro = state.turnNumber === 1 && !state.hasRolledThisTurn && !shown.length && !room.waiting ? introTime(state.players.length) : 0;
 
   room.botTimer = setTimeout(() => {
     if (!room.engine) return;
@@ -231,10 +263,16 @@ function scheduleServerBotStep(
   }, intro + news + estimateDuration(shown) + (state.phase === 'AUCTION' ? PACE.thinkAuction : PACE.think));
 }
 
-/** How long a dropped player's seat is held before a bot plays on for them. They can still come back later. */
-const GRACE_MS = Number(process.env.RECONNECT_GRACE_MS) || 60_000;
+/** At most this many messages from one player in this many milliseconds. */
+const CHAT_BURST = 5, CHAT_WINDOW = 8000;
 
-function startGrace(io: SocketIOServer, room: ServerRoomRuntime, playerId: PlayerId): void {
+/** Changed only by tests: players' screens count down with the default. */
+const AFK_MS = Number(process.env.AFK_MS) || AFK_DEFAULT;
+
+/** How long a dropped player's seat is held before a bot plays on for them. They can still come back later. */
+const GRACE_MS = Number(process.env.RECONNECT_GRACE_MS) || 30_000;
+
+function startGrace(io: SocketIOServer, room: ServerRoomRuntime, playerId: PlayerId, wait = GRACE_MS): void {
   const running = room.graceTimers.get(playerId);
   if (running) clearTimeout(running);
   const timer = setTimeout(() => {
@@ -249,7 +287,7 @@ function startGrace(io: SocketIOServer, room: ServerRoomRuntime, playerId: Playe
     }
     io.to(room.code).emit('room:snapshot', toRoomSnapshot(room));
     scheduleServerBotStep(io, room);
-  }, GRACE_MS);
+  }, wait);
   room.graceTimers.set(playerId, timer);
 }
 
@@ -333,6 +371,8 @@ function createRoom(socket: Socket, data: z.infer<typeof CreateRoomSchema>): Rep
     botTimer: null,
     graceTimers: new Map(),
     discord: null,
+    chat: [],
+    wrote: new Map(),
     createdAt: Date.now(),
     lastActivityAt: Date.now(),
   };
@@ -402,6 +442,7 @@ function takeSeatBack(io: SocketIOServer, socket: Socket, room: ServerRoomRuntim
   const state = room.engine ? room.engine.getState() : null;
   io.to(room.code).emit('room:snapshot', snapshot);
   if (state) socket.to(room.code).emit('game:snapshot', state);
+  socket.emit('chat:history', room.chat);
   io.to(room.code).emit('room:player-reconnected', { playerId });
   // A bot may have been about to move for them.
   if (state && actingPlayer(state) === playerId) scheduleServerBotStep(io, room);
@@ -573,6 +614,7 @@ async function startServer() {
         rng
       );
       room.status = 'IN_GAME';
+      room.waiting = undefined;
       room.lastActivityAt = Date.now();
       // Someone who dropped in the lobby must not hold up the match for ever.
       for (const s of room.seats) {
@@ -637,7 +679,8 @@ async function startServer() {
       }
 
       room.lastActivityAt = Date.now();
-      const updatedState = result.transition.state;
+      if (isAway(room, envelope.actorId)) room.engine.setPlayerConnectionStatus(envelope.actorId, 'CONNECTED');
+      const updatedState = room.engine.getState();
 
       io.to(room.code).emit('game:event', {
         roomCode: room.code,
@@ -656,6 +699,42 @@ async function startServer() {
       }
 
       scheduleServerBotStep(io, room, result.transition.events);
+    });
+
+    // 5b. A sign of life: keeps the bot away, or takes the seat back from it
+    socket.on('player:active', (rawPayload) => {
+      const parsed = PlayerActiveSchema.safeParse(rawPayload);
+      const room = parsed.success ? rooms.get(parsed.data.roomCode) : undefined;
+      const playerId = room?.socketToPlayer.get(socket.id);
+      if (!room?.engine || !playerId || room.status !== 'IN_GAME') return;
+      const mine = actingPlayer(room.engine.getState()) === playerId;
+      if (isAway(room, playerId)) {
+        room.engine.setPlayerConnectionStatus(playerId, 'CONNECTED');
+        io.to(room.code).emit('game:snapshot', room.engine.getState());
+      } else if (!mine) return;
+      if (!mine) return;
+      // Never earlier than now, and never cutting short what is still being shown.
+      if (room.waiting) room.waiting.since = Math.max(room.waiting.since, Date.now());
+      scheduleServerBotStep(io, room);
+    });
+
+    // 5c. A message to everyone in the room
+    socket.on('chat:send', (rawPayload, ack) => {
+      const parsed = ChatSchema.safeParse(rawPayload);
+      const room = parsed.success ? rooms.get(parsed.data.roomCode) : undefined;
+      const playerId = room?.socketToPlayer.get(socket.id);
+      const now = Date.now();
+      const recent = (playerId && room?.wrote.get(playerId)?.filter((at) => now - at < CHAT_WINDOW)) || [];
+      if (!parsed.success || !room || !playerId || recent.length >= CHAT_BURST) {
+        if (typeof ack === 'function') ack({ ok: false, code: 'CHAT_REFUSED' });
+        return;
+      }
+      room.wrote.set(playerId, [...recent, now]);
+      room.lastActivityAt = now;
+      const line: ChatLine = { id: (room.chat.at(-1)?.id ?? 0) + 1, playerId, text: parsed.data.text };
+      room.chat = [...room.chat.slice(-49), line];
+      io.to(room.code).emit('chat:message', line);
+      if (typeof ack === 'function') ack({ ok: true });
     });
 
     // 6. Host Kick Player
@@ -852,7 +931,7 @@ async function startServer() {
       if (typeof ack === 'function') ack({ ok: true });
     });
 
-    // 10. Socket Disconnect Handler with 60s Reconnect Grace Timer (Doc 05 §3)
+    // 10. Socket Disconnect Handler with Reconnect Grace Timer (Doc 05 §3)
     socket.on('disconnect', () => {
       for (const room of rooms.values()) {
         const playerId = room.socketToPlayer.get(socket.id);
@@ -871,15 +950,17 @@ async function startServer() {
           reassignHost(room, playerId);
           io.to(room.code).emit('room:snapshot', toRoomSnapshot(room));
         } else {
+          // A bot is already playing for someone who was away: no need to wait again.
+          const wait = isAway(room, playerId) ? 0 : GRACE_MS;
           updateRoomSeat(room, playerId, { connectionStatus: 'DISCONNECTED_GRACE' });
           if (room.engine) {
             room.engine.setPlayerConnectionStatus(playerId, 'DISCONNECTED_GRACE');
           }
           io.to(room.code).emit('room:snapshot', toRoomSnapshot(room));
-          io.to(room.code).emit('room:player-disconnected', { playerId, graceSeconds: GRACE_MS / 1000 });
+          io.to(room.code).emit('room:player-disconnected', { playerId, graceSeconds: wait / 1000 });
           if (room.engine) io.to(room.code).emit('game:snapshot', room.engine.getState());
 
-          startGrace(io, room, playerId);
+          startGrace(io, room, playerId, wait);
         }
       }
     });

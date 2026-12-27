@@ -20,11 +20,18 @@ const TINT: Partial<Record<TileDefinition['type'], string>> = {
   START: '#ffe1d2', ISLAND: '#fff0c4', JAIL: '#fff0c4', FESTIVAL_EVENT: '#ffe0ea', FREE_PARKING: '#ffe0ea', AIRPORT: '#dcf0fb',
 };
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number, max: number, min: number): { size: number; lines: string[] } {
+const LINE = 1.12;
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLines: number, max: number, min: number, height = Infinity): { size: number; lines: string[]; fits: boolean } {
   // Chinese and Japanese have no spaces, so they may break between any two characters.
   const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
   const units = cjk ? [...text] : text.split(' ');
   const glue = cjk ? '' : ' ';
+  // One smaller line reads better than a word cut in two.
+  if (cjk && maxLines > 1) {
+    const one = wrap(ctx, text, width, 1, max, 28);
+    if (one.fits) return one;
+  }
   let lines: string[] = [];
   for (let size = max; size >= min; size -= 2) {
     ctx.font = `800 ${size}px ${FONT}`;
@@ -42,18 +49,18 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, maxLin
       }
     }
     lines.push(line);
-    if (fits && lines.length <= maxLines) return { size, lines };
+    if (fits && lines.length <= maxLines && lines.length * size * LINE <= height) return { size, lines, fits };
   }
-  return { size: min, lines: lines.slice(0, maxLines) };
+  return { size: min, lines: lines.slice(0, maxLines), fits: false };
 }
 
 function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, height: number, color: string, max: number, lines = 2): void {
-  const t = wrap(ctx, text, width, lines, max, 20);
+  const t = wrap(ctx, text, width, lines, max, 18, height);
   ctx.font = `800 ${t.size}px ${FONT}`;
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const lh = t.size * 1.12;
+  const lh = t.size * LINE;
   t.lines.forEach((line, i) => ctx.fillText(line, x, y + height / 2 + (i - (t.lines.length - 1) / 2) * lh));
 }
 
@@ -94,7 +101,9 @@ export class TileTexture {
     private readonly groupColor: string | null,
     private readonly turn: number,
     private readonly image: HTMLImageElement | null,
-    private readonly paper: string
+    private readonly paper: string,
+    /** Names are smaller on the 24-space board, where the camera is closer. */
+    private readonly small: boolean
   ) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(spot.w * PX);
@@ -108,7 +117,7 @@ export class TileTexture {
   static async create(location: LocationPack, tile: TileDefinition, spot: TileSpot, turn: number, paper: string): Promise<TileTexture> {
     const group = 'groupId' in tile ? location.groups.find((g) => g.id === tile.groupId) : undefined;
     const image = await loadImage(imageUrl(`tiles/${tile.visualKey}`));
-    return new TileTexture(tile, spot, tile.type === 'PROPERTY' ? (group?.colorHex ?? null) : null, turn, image, paper);
+    return new TileTexture(tile, spot, tile.type === 'PROPERTY' ? (group?.colorHex ?? null) : null, turn, image, paper, location.tiles.length <= 24);
   }
 
   draw(face: TileFace): void {
@@ -132,7 +141,7 @@ export class TileTexture {
     const diamond = this.turn !== 0;
     const s = diamond ? 270 : 300;
     drawImage(ctx, this.image, -s / 2, diamond ? -205 : -215, s, s);
-    drawText(ctx, face.name, 0, diamond ? 74 : 92, diamond ? 330 : 420, 84, '#3a2a1c', diamond ? 42 : 50);
+    drawText(ctx, face.name, 0, diamond ? 74 : 92, diamond ? 330 : 420, 84, '#3a2a1c', (diamond ? 42 : 50) - (this.small ? 8 : 0));
     if (face.tag) pill(ctx, face.tag, 0, diamond ? 190 : 200, diamond ? 190 : 300, '#ffffffd0', '#5a4632', 30);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.strokeStyle = '#0000001f';
@@ -163,6 +172,9 @@ export class TileTexture {
       ctx.fillRect(x, y, w, h);
       ctx.globalAlpha = 1;
     }
+    // Clear of the owner's frame, except where the coloured band already keeps the distance.
+    const pad = band && spot.inner === 'top' ? 14 : 32;
+    const max = this.small ? 32 : 40;
     const tagBg = face.ownerColor ?? '#ffffff';
     const tagFg = face.ownerColor ? '#ffffff' : '#7a4a10';
     if (w > h) {
@@ -170,12 +182,15 @@ export class TileTexture {
       drawImage(ctx, this.image, x + 14, y + (h - iw) / 2, iw, iw);
       const tx = x + 14 + iw + (w - iw - 14) / 2;
       const tw = w - iw - 40;
-      drawText(ctx, face.name, tx, y + 24, tw, h * 0.52, '#33261a', 40, 3);
+      drawText(ctx, face.name, tx, y + 24, tw, h * 0.52, '#33261a', max, 3);
       if (face.tag) pill(ctx, face.tag, tx, y + h - 58, tw, tagBg, tagFg, 32);
     } else {
-      drawText(ctx, face.name, W / 2, y + 12, W - 34, 90, '#33261a', 44);
-      drawImage(ctx, this.image, 26, y + 108, W - 52, h - 108 - 74);
-      if (face.tag) pill(ctx, face.tag, W / 2, y + h - 42, W - 30, tagBg, tagFg, 34);
+      drawText(ctx, face.name, W / 2, y + pad, W - 64, 76, '#33261a', max);
+      const top = y + pad + 82;
+      // Houses on this edge stand between the viewer and the space, so the price moves up, out of their way.
+      const up = spot.inner === 'bottom' && face.tag !== '';
+      drawImage(ctx, this.image, 34, top + (up ? 58 : 0), W - 68, y + h - top - (up ? 72 : 82));
+      if (face.tag) pill(ctx, face.tag, W / 2, up ? top + 26 : y + h - 50, W - 60, tagBg, tagFg, 34);
     }
     if (face.mortgaged) {
       ctx.fillStyle = '#5b6470b8';

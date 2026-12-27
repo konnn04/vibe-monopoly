@@ -15,7 +15,7 @@ The game is one container: a Node.js server that also serves the web client. The
 | `DISCORD_CLIENT_ID` | For Discord | empty |
 | `DISCORD_CLIENT_SECRET` | For Discord | empty |
 | `DISCORD_BOT_TOKEN` | Optional, recommended with Discord | empty |
-| `RECONNECT_GRACE_MS` | Optional | `60000` |
+| `RECONNECT_GRACE_MS` | Optional | `30000` |
 
 `docker-compose.yaml` publishes no host port on purpose: Coolify's proxy reaches the container over its own network. WebSockets work through the proxy without extra settings.
 

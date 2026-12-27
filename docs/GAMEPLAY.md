@@ -93,6 +93,12 @@ The whole table sees a band across the screen when someone hosts a festival, com
 
 After you complete a colour group, a card lists what it gives you. Short hints appear when they fit the moment, each once per match, and close by themselves. Turn them off in the settings.
 
+## Players who are gone
+
+Online, a bot plays for anyone who loses connection for 30 seconds. It also steps in when a player does nothing for 45 seconds on their own turn, after a 15-second warning. Their picture shows a crossed-out signal or a moon. They take over again by coming back or pressing **I am back**.
+
+Buttons that only confirm something, such as **OK** on a card, count down and press themselves. The settings can turn this off.
+
 ## Scenery
 
 Each player picks what lies around the board, in the match options or, during a match, in the settings. It changes only their own screen, never the rules.
@@ -109,7 +115,8 @@ Wind, rain and the odd storm pass around the board. Being sent to the island bri
 
 | Key | Action |
 | --- | --- |
-| Space, Enter | Main button: roll, buy, build, end turn |
+| Space | Main button: roll, buy, build, end turn |
+| Enter | Online: open the chat, then send. Against bots: main button |
 | X | The other button: skip, pass, pay to leave the island |
 | 1, 2, 3 | Choose a bid |
 | Y, X | Accept or turn down a trade |

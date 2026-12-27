@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 import { LOCATION_PACK_REGISTRY } from '../packages/game-content';
 import { GameDomainEvent, GameState, LocaleCode, PlayerId, RoomSnapshot, RulesOptions } from '../packages/game-core/types';
+import { CHAT_MAX, ChatLine } from '../packages/contracts';
 import { discord } from './discord';
 import { GameSession, newCommandId } from './session';
 import { createStore } from './store';
@@ -16,9 +17,14 @@ interface OnlineState {
   /** Error code, translated by the interface as err_<code>. */
   error: string | null;
   session: GameSession | null;
+  /** When a bot steps in for each player who lost connection. */
+  dropped: Readonly<Record<PlayerId, number>>;
+  /** `at` is when it arrived here, or 0 for messages from before. */
+  chat: readonly (ChatLine & { at: number })[];
 }
+export { CHAT_MAX };
 
-export const online = createStore<OnlineState>({ room: null, playerId: null, connected: true, busy: false, error: null, session: null });
+export const online = createStore<OnlineState>({ room: null, playerId: null, connected: true, busy: false, error: null, session: null, dropped: {}, chat: [] });
 
 let socket: Socket | null = null;
 let seat: Seat | null = null;
@@ -57,6 +63,10 @@ function connect(): Socket {
   });
   socket.on('game:snapshot', (state: GameState) => receive(state, []));
   socket.on('game:event', (e: { state: GameState; events: GameDomainEvent[] }) => receive(e.state, e.events));
+  socket.on('room:player-disconnected', (e: { playerId: PlayerId; graceSeconds: number }) =>
+    online.set({ dropped: { ...online.get().dropped, [e.playerId]: Date.now() + e.graceSeconds * 1000 } }));
+  socket.on('chat:message', (line: ChatLine) => online.set({ chat: [...online.get().chat.slice(-49), { ...line, at: Date.now() }] }));
+  socket.on('chat:history', (lines: ChatLine[]) => online.set({ chat: lines.map((l) => ({ ...l, at: 0 })) }));
   socket.on('discord:table', ({ table }: { table: 'open' | 'playing' | null }) => discord.set({ table }));
   socket.on('room:kicked', () => {
     discord.set({ left: true });
@@ -102,7 +112,7 @@ function receive(state: GameState, events: readonly GameDomainEvent[]): void {
 }
 
 async function enter(event: 'room:create' | 'room:join' | 'discord:enter', payload: object, playerName: string): Promise<boolean> {
-  online.set({ busy: true, error: null });
+  online.set({ busy: true, error: null, chat: [], dropped: {} });
   // Set before the reply: the first room:snapshot can arrive ahead of it.
   const reply = await ask<{ room: RoomSnapshot; playerId: PlayerId; seatToken: string; state?: GameState | null }>(event, payload);
   if (!reply.ok) {
@@ -181,12 +191,24 @@ export async function roomAction(event: 'room:start' | 'room:toggle-ready' | 'ro
   if (!reply.ok) online.set({ error: reply.code });
 }
 
+export async function sendChat(text: string): Promise<boolean> {
+  const roomCode = online.get().room?.code;
+  return Boolean(roomCode) && (await ask('chat:send', { roomCode, text })).ok;
+}
+
+/** Tells the server somebody is at the controls, so no bot moves for them. */
+export function sayActive(): void {
+  const roomCode = online.get().room?.code;
+  // Not kept for later: a sign of life is worthless after a lost connection.
+  if (roomCode) socket?.volatile.emit('player:active', { roomCode });
+}
+
 export async function leaveRoom(): Promise<void> {
   const { room, session } = online.get();
   session?.dispose();
   keepSeat(null);
   discord.set({ left: true });
-  online.set({ room: null, playerId: null, session: null, error: null });
+  online.set({ room: null, playerId: null, session: null, error: null, chat: [] });
   if (room) await ask('room:leave', { roomCode: room.code });
 }
 

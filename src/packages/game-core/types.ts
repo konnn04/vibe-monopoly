@@ -315,6 +315,8 @@ export type ConnectionStatus =
   | 'SUSPECTED'
   | 'DISCONNECTED_GRACE'
   | 'BOT_TAKEOVER'
+  /** Still connected, but did nothing for a while: a bot moves for them until they say they are back. */
+  | 'AWAY'
   | 'KICKED_TO_BOT'
   | 'LEFT';
 

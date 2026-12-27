@@ -23,6 +23,8 @@ Every event answers with `{ ok: true, … }` or `{ ok: false, code }`.
 | `room:kick-player` | Host only |
 | `room:start` | Host only; bots fill the empty seats |
 | `room:leave` | Give up the seat |
+| `chat:send` | A message of up to 140 characters to the room, at most 5 in 8 seconds |
+| `player:active` | The player is at the controls. No answer |
 | `game:command` | One player action, such as rolling or buying |
 | `game:reconnect` | Take a seat back with its token |
 | `discord:watch` | Ask about the channel's shared room and follow it |
@@ -35,6 +37,7 @@ Every event answers with `{ ok: true, … }` or `{ ok: false, code }`.
 | --- | --- |
 | `room:snapshot` | The whole room: seats, host, status |
 | `game:snapshot` | The whole match state |
+| `chat:message`, `chat:history` | A new message; the last 50 after coming back |
 | `game:event` | What just happened, with the new state |
 | `game:command-rejected` | Why an action was refused |
 | `room:player-disconnected`, `room:player-reconnected` | Someone dropped or returned |
