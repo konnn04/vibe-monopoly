@@ -1,0 +1,33 @@
+name: Version
+
+# Every push to main becomes a new version. The commit made here does not start this workflow again.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Raise the version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version=$(node scripts/bump-version.mjs)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json src/changelog.json
+          git commit -m "Release v$version"
+          git tag "v$version"
+          git push --atomic origin main "v$version"

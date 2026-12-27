@@ -68,6 +68,7 @@ export const es: Messages = {
   mapGroups: '{n} grupos de color',
   bankruptNote: 'Lo perdió todo',
   debtNote: 'Debe reunir {amount}',
+  whatsNew: "Novedades",
   credits: 'Créditos', creditGame: 'Idea y producción', creditCode: 'Código y arte', creditMusic: 'Música', creditSounds: 'Sonidos', creditFonts: 'Tipografías', creditAi: 'Este juego se hizo junto con IA.',
   weather: 'Viento, lluvia y tormentas alrededor del tablero',
   holidays: 'Decoración y efectos festivos', eventBadge: 'Evento', eventUntil: 'Mapa especial, hasta el {date}', eventPick: 'Usar este mapa', eventPicked: 'Elegido',

@@ -47,6 +47,12 @@ Dates, maps and names are in `src/packages/game-content/holidays.ts`; models and
 
 Rules live in `src/packages/game-core/engine.ts`, and rent and building in `economy.ts`. Default amounts are in `DEFAULT_RULES_OPTIONS`. Keep this folder free of browser and network code, and add a test.
 
+## Versions
+
+Every push to `main` becomes a new version. `.github/workflows/version.yml` raises the number, commits it as `Release vX.Y.Z` and adds a tag, so run `git pull` before your next change.
+
+Players see the number in the bottom corner and can press it to read what is new. To write those notes, add them to `next` in `src/changelog.json` before pushing. Vietnamese and English are required. With notes the middle number goes up; without them the last number goes up and the commit titles are shown.
+
 ## Replace sounds and pictures
 
 See [Sounds and pictures](../public/assets/README.md). To add a new slot, list it in `src/game/assetSlots.ts` and run `pnpm assets`.

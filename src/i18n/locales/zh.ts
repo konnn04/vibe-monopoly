@@ -68,6 +68,7 @@ export const zh: Messages = {
   mapGroups: '{n} 个颜色组',
   bankruptNote: '失去全部资产',
   debtNote: '需要筹到 {amount}',
+  whatsNew: "更新内容",
   credits: '制作名单', creditGame: '创意与制作', creditCode: '程序与美术', creditMusic: '音乐', creditSounds: '音效', creditFonts: '字体', creditAi: '本游戏与 AI 共同制作。',
   weather: '棋盘周围的风雨雷电',
   holidays: '节日装饰与特效', eventBadge: '活动', eventUntil: '专属地图，开放至{date}', eventPick: '使用此地图', eventPicked: '已选择',

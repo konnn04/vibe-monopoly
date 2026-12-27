@@ -10,6 +10,7 @@ import { GameConfig, PlayerId, PlayerSetupInput } from '../packages/game-core/ty
 import { Game } from './Game';
 import { tokenImage } from './shared';
 import { Title } from './Title';
+import { VersionTag } from './Version';
 
 interface Local { id: number; session: GameSession; config: GameConfig; players: PlayerSetupInput[] }
 let matchId = 0;
@@ -51,9 +52,9 @@ export function App() {
     const host = room?.hostPlayerId === net.playerId;
     const finished = session.view.get().finished;
     return (
-      <Game key={keyOf(session)} session={session} avatar={avatar}
+      <><VersionTag playing /><Game key={keyOf(session)} session={session} avatar={avatar}
         onQuit={() => (finished || session.view.get().finished ? closeSession() : void leaveRoom())}
-        onRestart={host && room?.status === 'RESULT' ? () => void roomAction('room:start') : undefined} />
+        onRestart={host && room?.status === 'RESULT' ? () => void roomAction('room:start') : undefined} /></>
     );
   }
   if (local) {
@@ -62,12 +63,12 @@ export function App() {
       return p?.avatarDataUrl ?? tokenImage(p?.tokenId ?? '');
     };
     return (
-      <Game key={local.id} session={local.session} avatar={avatar}
+      <><VersionTag playing /><Game key={local.id} session={local.session} avatar={avatar}
         onQuit={() => { local.session.dispose(); setLocal(null); }}
-        onRestart={() => startLocal(local.config, local.players)} />
+        onRestart={() => startLocal(local.config, local.players)} /></>
     );
   }
-  return <Title onPlay={startLocal} />;
+  return <><Title onPlay={startLocal} /><VersionTag playing={false} /></>;
 }
 
 const keys = new WeakMap<GameSession, number>();

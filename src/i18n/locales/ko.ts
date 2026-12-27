@@ -68,6 +68,7 @@ export const ko: Messages = {
   mapGroups: '색상 그룹 {n}개',
   bankruptNote: '모든 재산을 잃었습니다',
   debtNote: '{amount} 마련 필요',
+  whatsNew: "새로운 내용",
   credits: '만든 사람들', creditGame: '기획, 제작', creditCode: '코드, 그림', creditMusic: '음악', creditSounds: '효과음', creditFonts: '글꼴', creditAi: '이 게임은 AI와 함께 만들었습니다.',
   weather: '게임판 주변의 바람, 비, 번개',
   holidays: '명절 장식과 효과', eventBadge: '이벤트', eventUntil: '한정 지도, {date}까지', eventPick: '이 지도 선택', eventPicked: '선택됨',

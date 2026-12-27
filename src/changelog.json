@@ -1,0 +1,76 @@
+{
+  "next": [
+    {
+      "vi": "7 sự kiện ngày lễ tự mở trong 5 ngày, mỗi lễ có bản đồ riêng",
+      "en": "Seven holiday events that open for five days, each with its own map",
+      "zh": "7 个节日活动，每次开放 5 天，各有专属地图",
+      "ja": "5日間だけ開く7つの祝日イベント。それぞれ専用マップ付き",
+      "ko": "5일 동안 열리는 7가지 명절 이벤트, 각각 전용 지도",
+      "es": "Siete eventos festivos de cinco días, cada uno con su mapa"
+    },
+    {
+      "vi": "Giáng Sinh: tuyết đóng thành lớp, rê chuột để gạt, ông già Noel bay ngang",
+      "en": "Christmas: snow that settles and moves with your pointer, and Santa flying past",
+      "zh": "圣诞节：积雪可用鼠标拨开，圣诞老人飞过",
+      "ja": "クリスマス：積もった雪をマウスでかき分け、サンタが空を飛ぶ",
+      "ko": "크리스마스: 쌓인 눈을 마우스로 헤치고 산타가 날아갑니다",
+      "es": "Navidad: nieve que se acumula y se aparta con el ratón, y Papá Noel volando"
+    },
+    {
+      "vi": "Tết: pháo nổ, lì xì, hoa mai, hoa đào",
+      "en": "Tet: firecrackers, red envelopes and spring blossom",
+      "zh": "越南春节：鞭炮、红包和春花",
+      "ja": "テト：爆竹、お年玉、春の花",
+      "ko": "베트남 설: 폭죽, 세뱃돈 봉투, 봄꽃",
+      "es": "Tet: petardos, sobres rojos y flores de primavera"
+    },
+    {
+      "vi": "Thuyền, chim biển, gió, mưa và sấm sét quanh bàn cờ",
+      "en": "Boats, gulls, wind, rain and thunder around the board",
+      "zh": "棋盘四周有船只、海鸥、风雨和雷电",
+      "ja": "盤のまわりに船、カモメ、風、雨、雷",
+      "ko": "보드 주변의 배, 갈매기, 바람, 비, 천둥",
+      "es": "Barcos, gaviotas, viento, lluvia y truenos alrededor del tablero"
+    },
+    {
+      "vi": "Nhạc nền mới và nhiều âm thanh thu thật",
+      "en": "New music and many recorded sounds",
+      "zh": "新音乐和大量实录音效",
+      "ja": "新しい音楽と、録音した効果音",
+      "ko": "새 음악과 실제로 녹음한 효과음",
+      "es": "Música nueva y muchos sonidos grabados"
+    },
+    {
+      "vi": "Số phiên bản ở góc dưới, bấm vào để xem có gì mới",
+      "en": "Version number in the corner; press it to see what is new",
+      "zh": "角落显示版本号，点击查看更新内容",
+      "ja": "画面の隅にバージョン番号。押すと更新内容を表示",
+      "ko": "화면 구석의 버전 번호를 누르면 새로운 내용을 볼 수 있습니다",
+      "es": "Número de versión en la esquina; púlsalo para ver las novedades"
+    }
+  ],
+  "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "vi": "Bàn cờ 3D, nhân vật chibi và tủ đồ",
+          "en": "3D board, chibi characters and a wardrobe",
+          "zh": "3D 棋盘、Q 版角色和衣橱",
+          "ja": "3Dの盤、ちびキャラ、着せ替え",
+          "ko": "3D 보드, 치비 캐릭터, 옷장",
+          "es": "Tablero 3D, personajes chibi y vestuario"
+        },
+        {
+          "vi": "Chơi với máy hoặc phòng trực tuyến, tự vào lại khi rớt mạng",
+          "en": "Play against bots or in online rooms, with reconnect",
+          "zh": "可与电脑对战或进入在线房间，支持断线重连",
+          "ja": "ボット対戦とオンラインルーム、再接続に対応",
+          "ko": "봇 대전 또는 온라인 방, 재접속 지원",
+          "es": "Juega contra bots o en salas en línea, con reconexión"
+        }
+      ]
+    }
+  ]
+}
