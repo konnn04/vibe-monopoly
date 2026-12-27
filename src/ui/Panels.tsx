@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { playerColor } from '../game/colors';
+import { canFill } from '../game/fullscreen';
 import { settings, Speed } from '../game/settings';
 import { useStore } from '../game/store';
 import { LOCALES, MessageKey } from '../i18n';
@@ -249,6 +250,7 @@ export function SettingsForm() {
       </div>
       <Toggle label={t('followCam')} value={s.followCam} onChange={(followCam) => settings.set({ followCam })} />
       <Toggle label={t('hints')} value={s.hints} onChange={(hints) => settings.set({ hints })} />
+      {canFill() && <Toggle label={t('fullscreen')} value={s.fullscreen} onChange={(fullscreen) => settings.set({ fullscreen })} />}
       <Toggle label={t('autoEndSetting')} value={s.autoEnd} onChange={(autoEnd) => settings.set({ autoEnd })} />
       <Toggle label={t('reduceMotion')} value={s.reduceMotion} onChange={(reduceMotion) => settings.set({ reduceMotion })} />
       <Toggle label={t('holidays')} value={s.holidays} onChange={(holidays) => settings.set({ holidays })} />

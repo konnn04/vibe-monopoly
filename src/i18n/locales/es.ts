@@ -100,6 +100,7 @@ export const es: Messages = {
   hintDanger: "¡Cuidado! A {name} le falta un grupo de color para ganar.",
   bootLoading: "Cargando el juego…",
   bootSlow: "Conexión lenta: el resto se cargará mientras juegas",
+  fullscreen: "Pantalla completa al girar el móvil",
   whatsNew: "Novedades",
   credits: 'Créditos', creditGame: 'Idea y producción', creditCode: 'Código y arte', creditMusic: 'Música', creditSounds: 'Sonidos', creditFonts: 'Tipografías', creditAi: 'Este juego se hizo junto con IA.',
   weather: 'Viento, lluvia y tormentas alrededor del tablero',

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getStudio } from '../character/studio';
 import { unlockAudio } from '../game/audio';
+import { followRotation } from '../game/fullscreen';
 import { closeSession, leaveRoom, online, roomAction } from '../game/online';
 import { createOfflineSession, GameSession } from '../game/session';
 import { settings } from '../game/settings';
@@ -28,6 +29,8 @@ export function App() {
   useEffect(() => {
     try { getStudio().low = lowGraphics; } catch (error) { console.warn(error); }
   }, [lowGraphics]);
+
+  useEffect(() => followRotation(), []);
 
   useEffect(() => {
     const unlock = () => unlockAudio();

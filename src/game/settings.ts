@@ -21,6 +21,8 @@ export interface Settings {
   weather: boolean;
   /** Short advice during a match. */
   hints: boolean;
+  /** Fill the screen when a phone is turned sideways. */
+  fullscreen: boolean;
 }
 
 const KEY = 'typhu:settings:v2';
@@ -43,6 +45,7 @@ function load(): Settings {
     holidays: true,
     weather: true,
     hints: true,
+    fullscreen: true,
   };
   if (typeof window === 'undefined') return defaults;
   defaults.language = detectLocale();

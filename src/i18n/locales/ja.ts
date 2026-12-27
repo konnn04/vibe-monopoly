@@ -100,6 +100,7 @@ export const ja: Messages = {
   hintDanger: "注意！{name}はあと1セットで勝利です。",
   bootLoading: "ゲームを読み込み中…",
   bootSlow: "通信が遅いため、残りはプレイ中に読み込みます",
+  fullscreen: "横向きで全画面表示",
   whatsNew: "更新内容",
   credits: 'クレジット', creditGame: '企画・制作', creditCode: 'プログラム・絵', creditMusic: '音楽', creditSounds: '効果音', creditFonts: 'フォント', creditAi: 'このゲームは AI と一緒に作りました。',
   weather: '盤のまわりの風・雨・雷',

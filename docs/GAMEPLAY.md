@@ -83,6 +83,10 @@ After you complete a colour group, a card lists what it gives you. Short hints a
 
 Wind, rain and the odd storm pass around the board. Being sent to the island brings rain, and a bankruptcy brings a thunderstorm (heavy snow at Christmas). It never changes the rules, and can be turned off in the settings.
 
+## Phones
+
+The game works upright and sideways. On Android, turning the phone sideways fills the screen; if the browser refuses, the next tap does it. Turn this off in the settings. iPhones do not let web pages fill the screen, but the game does after you add it to the home screen.
+
 ## Match options
 
 - **Length:** 20, 35 or 80 rounds.

@@ -322,6 +322,7 @@ export const vi = {
   hintDanger: "Coi chừng! {name} chỉ còn thiếu 1 bộ màu là thắng.",
   bootLoading: "Đang tải trò chơi…",
   bootSlow: "Mạng hơi yếu: phần còn lại sẽ tải dần trong lúc chơi",
+  fullscreen: "Toàn màn hình khi xoay ngang",
   whatsNew: "Có gì mới",
   credits: 'Ghi công', creditGame: 'Ý tưởng, sản xuất', creditCode: 'Lập trình, hình ảnh', creditMusic: 'Nhạc nền', creditSounds: 'Âm thanh', creditFonts: 'Phông chữ', creditAi: 'Game này được làm cùng AI.',
   weather: 'Gió, mưa và sấm sét quanh bàn cờ',

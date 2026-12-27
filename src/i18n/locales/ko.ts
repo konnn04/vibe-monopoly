@@ -100,6 +100,7 @@ export const ko: Messages = {
   hintDanger: "조심하세요! {name} 님은 한 세트만 더 모으면 승리합니다.",
   bootLoading: "게임을 불러오는 중…",
   bootSlow: "연결이 느려 나머지는 게임 중에 불러옵니다",
+  fullscreen: "가로로 돌리면 전체 화면",
   whatsNew: "새로운 내용",
   credits: '만든 사람들', creditGame: '기획, 제작', creditCode: '코드, 그림', creditMusic: '음악', creditSounds: '효과음', creditFonts: '글꼴', creditAi: '이 게임은 AI와 함께 만들었습니다.',
   weather: '게임판 주변의 바람, 비, 번개',

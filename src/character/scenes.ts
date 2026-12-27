@@ -474,7 +474,7 @@ export function buildScene(spec: SceneSpec): Set3D {
 
     case 'lineup': {
       const n = spec.who.length;
-      const d = new Diorama(Math.max(2.6, n * 0.98), 2.5, 0.92);
+      const d = new Diorama(Math.max(2.6, n * 0.98), 2.8, 1.02);
       const k = new Kit();
       const place = (i: number) => (i - (n - 1) / 2) * 0.98;
       spec.who.forEach((r, i) => k.cyl(0.42, 0.45, 0.08, r.color, { at: [place(i), -0.04, 0] }, 32));

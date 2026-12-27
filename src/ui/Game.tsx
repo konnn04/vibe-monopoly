@@ -261,6 +261,8 @@ function useInsets(count: number): [Insets, boolean] {
     const strip = w < 860 && h > w * 0.8;
     if (strip) return [{ top: 104 + Math.ceil(count / 4) * 62, right: 0, bottom: 116, left: 0 }, true];
     const side = w < 1100 ? 150 : 206;
+    // A phone on its side: with few players the buttons fit between the plates on the right.
+    if (h <= 500 && w >= 560 && count <= 4) return [{ top: 50, right: side, bottom: 4, left: side }, false];
     return [{ top: h < 560 ? 62 : 84, right: side, bottom: h < 560 ? 60 : 92, left: side }, false];
   };
   const [v, set] = useState(calc);
@@ -349,8 +351,8 @@ export function Game({ session, avatar, onQuit, onRestart }: { session: GameSess
 
   return (
     <MatchContext.Provider value={{ session, view, avatar, panel, open, picked, pick: setPicked, sideOf }}>
-      <div className={`game ${strip ? 'strip' : ''} many-${Math.max(...seats.map((s) => s.length))}`}>
-        <BoardView location={location} state={state} insets={lifted ? { ...insets, bottom: insets.bottom + (strip ? 90 : 100) } : insets} onUserCamera={setMoved}
+      <div className={`game ${strip ? 'strip' : ''} ${state.players.length <= 4 ? 'few' : ''} many-${Math.max(...seats.map((s) => s.length))}`}>
+        <BoardView location={location} state={state} insets={lifted ? { ...insets, bottom: insets.bottom + (strip ? 90 : insets.bottom < 20 ? 64 : 100) } : insets} onUserCamera={setMoved}
           onReady={(b) => { board.current = b; b.onTile = (i) => click.current(i); session.attachBoard(b); setReady(true); if (import.meta.env.DEV) Object.assign(window, { __session: session }); void session.start(); }}
           onGone={() => { session.attachBoard(null); board.current = null; }} />
         <TurnBar />

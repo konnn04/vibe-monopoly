@@ -142,6 +142,7 @@ export const en: Messages = {
   hintDanger: "Watch out! {name} is one colour set away from winning.",
   bootLoading: "Loading the game…",
   bootSlow: "Slow connection: the rest will load while you play",
+  fullscreen: "Full screen when turned sideways",
   whatsNew: "What's new",
   credits: 'Credits', creditGame: 'Concept, production', creditCode: 'Code, artwork', creditMusic: 'Music', creditSounds: 'Sounds', creditFonts: 'Fonts', creditAi: 'This game was made together with AI.',
   weather: 'Wind, rain and storms around the board',

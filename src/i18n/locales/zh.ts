@@ -100,6 +100,7 @@ export const zh: Messages = {
   hintDanger: "小心！{name} 再集齐 1 个色组就获胜了。",
   bootLoading: "正在加载游戏…",
   bootSlow: "网络较慢：其余内容会在游戏中陆续加载",
+  fullscreen: "横屏时自动全屏",
   whatsNew: "更新内容",
   credits: '制作名单', creditGame: '创意与制作', creditCode: '程序与美术', creditMusic: '音乐', creditSounds: '音效', creditFonts: '字体', creditAi: '本游戏与 AI 共同制作。',
   weather: '棋盘周围的风雨雷电',
